@@ -1,0 +1,2427 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>双人格斗 KO!</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #0d0d1a;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            user-select: none;
+        }
+        h1 {
+            color: #e94560;
+            font-size: 32px;
+            margin-bottom: 4px;
+            text-shadow: 0 0 20px #e94560;
+            letter-spacing: 6px;
+        }
+        .keys-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin: 3px 0;
+            font-size: 12px;
+        }
+        .keys-row .label { font-weight: bold; width: 50px; text-align: right; }
+        .keys-row.p1 .label { color: #0ff; }
+        .keys-row.p2 .label { color: #f90; }
+        .keys-row .key {
+            background: #3a3;
+            color: #fff;
+            padding: 1px 6px;
+            border-radius: 3px;
+            font-weight: bold;
+            font-size: 11px;
+        }
+        .keys-row .desc { color: #aaa; font-size: 11px; }
+        canvas {
+            border: 2px solid #e94560;
+            border-radius: 8px;
+            box-shadow: 0 0 40px rgba(233,69,96,0.3);
+            margin-top: 4px;
+        }
+        #result {
+            position: absolute;
+            top: 45%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 60px;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 0 0 40px #e94560, 0 0 80px #e94560;
+            display: none;
+            z-index: 10;
+            letter-spacing: 8px;
+        }
+        #restart {
+            margin-top: 8px;
+            padding: 10px 30px;
+            font-size: 18px;
+            background: #e94560;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            display: none;
+        }
+        #restart:hover { background: #c73650; }
+        #modeBtn {
+            position: absolute;
+            top: 10px;
+            right: 20px;
+            padding: 8px 20px;
+            font-size: 15px;
+            background: #533483;
+            color: #fff;
+            border: 2px solid #e94560;
+            border-radius: 6px;
+            cursor: pointer;
+            z-index: 20;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+        #modeBtn:hover { background: #6a42a0; }
+        #modeBtn.ai { background: #e94560; }
+        .ai-label {
+            color: #f44;
+            font-weight: bold;
+            font-size: 12px;
+            animation: aipulse 1s infinite;
+        }
+        @keyframes aipulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+    </style>
+</head>
+<body>
+    <h1>⚔ 双人格斗 ⚔</h1>
+    <div class="keys-row p1">
+        <span class="label">玩家1</span>
+        <span class="key">A</span><span class="key">D</span><span class="desc">左右移动</span>
+        <span class="key">S</span><span class="desc">防御</span>
+        <span class="key">J</span><span class="desc">攻击</span>
+        <span class="key">K</span><span class="desc">跳跃</span>
+        <span class="key">L</span><span class="desc">残影瞬移</span>
+        <span class="key">U</span><span class="desc">远攻</span>
+        <span class="key">I</span><span class="desc">必杀</span>
+        <span class="key">O</span><span class="desc">召唤援助</span>
+        <span class="key">W+J</span><span class="desc">尖刺冲刺</span>
+        <span class="key">S+J</span><span class="desc">丝带拉人</span>
+        <span class="key">W+U</span><span class="desc">冲击波</span>
+        <span class="key">S+U</span><span class="desc">激光</span>
+        <span class="key">空J</span><span class="desc">俯冲</span>
+        <span class="key">空U</span><span class="desc">翅膀俯冲</span>
+        <span class="key">KK</span><span class="desc">二段跳</span>
+        <span class="key">S+K</span><span class="desc">跳下平台</span>
+    </div>
+    <div class="keys-row p2">
+        <span class="label">玩家2</span>
+        <span class="key">←</span><span class="key">→</span><span class="desc">左右移动</span>
+        <span class="key">↓</span><span class="desc">防御</span>
+        <span class="key">1</span><span class="desc">攻击</span>
+        <span class="key">2</span><span class="desc">跳跃</span>
+        <span class="key">3</span><span class="desc">残影瞬移</span>
+        <span class="key">4</span><span class="desc">远攻</span>
+        <span class="key">5</span><span class="desc">必杀</span>
+        <span class="key">6</span><span class="desc">召唤援助</span>
+        <span class="key">↑+1</span><span class="desc">尖刺冲刺</span>
+        <span class="key">↓+1</span><span class="desc">丝带拉人</span>
+        <span class="key">↑+4</span><span class="desc">冲击波</span>
+        <span class="key">↓+4</span><span class="desc">激光</span>
+        <span class="key">空1</span><span class="desc">俯冲</span>
+        <span class="key">空4</span><span class="desc">竖直俯冲</span>
+        <span class="key">22</span><span class="desc">二段跳</span>
+        <span class="key">↓+2</span><span class="desc">跳下平台</span>
+    </div>
+    <canvas id="game" width="1280" height="600"></canvas>
+    <div id="result"></div>
+    <button id="restart" onclick="resetGame()">再来一局</button>
+    <button id="modeBtn" onclick="toggleMode()">模式: 双人对战</button>
+
+    <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const resultEl = document.getElementById('result');
+    const restartBtn = document.getElementById('restart');
+    const W = canvas.width, H = canvas.height;
+    const GROUND = 540;
+    const GRAVITY = 0.65;
+    const WALK_SPEED = 4.05;
+    const JUMP_FORCE = -10;
+
+    // 普攻
+    const ATK_RANGE = 58;
+    const ATK_DMG = 8;
+    const ATK_CD = 30;
+    // 远攻
+    const RANGED_CD = 75;
+    const RANGED_DMG = 12;
+    const RANGED_SPD = 8;
+    // 冲击波 (W+U)
+    const SHOCK_CD = 90;
+    // 激光 (S+U)
+    const LASER_CD = 85;
+    // 翅膀俯冲 (空U)
+    const WINGDIVE_CD = 80;
+    // 残影瞬移
+    const DASH_CD = 32;
+    // 必杀
+    const ULTI_CD = 80;
+    const ULTI_COST = 45;
+    const ULTI_DMG = 35;
+    // 召唤
+    const SUMMON_CD = 2700;
+    const SUMMON_DMG = 18;
+
+    const BLOCK_REDUCE = 0.2;
+
+    // 地图系统
+    let currentMap = 1;
+    const maps = [
+        { // 地图1：暗色赛博朋克
+            platforms: [
+                { x: 80, y: 460, w: 180 }, { x: 350, y: 390, w: 160 },
+                { x: 560, y: 310, w: 180 }, { x: 770, y: 390, w: 160 },
+                { x: 1020, y: 460, w: 180 }, { x: 520, y: 220, w: 140 },
+            ],
+            bg: ['#0a0a1e', '#12122e', '#1a1040'],
+            building: '#16103a',
+            ground: ['#3a1860', '#1a0a30'],
+            line: '#e94560',
+        },
+        { // 地图2：明亮天空，无平台
+            platforms: [],
+            bg: ['#87CEEB', '#B0E0FF', '#E8F4FD'],
+            building: '#d4e6f1',
+            ground: ['#7ec850', '#4a8c2a'],
+            line: '#5dba3b',
+        },
+    ];
+    let platforms = maps[currentMap].platforms;
+
+    // 尖刺冲刺 (W+J)
+    const UPDASH_CD = 95;
+    const UPDASH_DMG = 20;
+    // 俯冲攻击 (空J)
+    const DIVE_DMG = 16;
+    // 瞬移 (S+J)
+    const TELEPORT_CD = 130;
+
+    let projectiles = [], ultimates = [], summons = [];
+    let particles = [], dmgTexts = [];
+    let gameOver, winner, screenShake, shakeTimer, slowMo, slowTimer, roundTimer;
+
+    function createFighter(x, color, color2, faceDir, name) {
+        return {
+            x, y: GROUND, vx: 0, vy: 0,
+            hp: 150, maxHp: 150,
+            energy: 0, maxEnergy: 100,
+            color, color2, name,
+            faceDir,
+            grounded: true,
+            jumpCount: 0,
+            attacking: false, blocking: false,
+            atkTimer: 0, atkCd: 0, comboCount: 0, comboTimer: 0,
+            rangedCd: 0, shockCd: 0, laserCd: 0, wingDiveCd: 0,
+            dashCd: 0,
+            ultiCd: 0, ultiActive: false, ultiTimer: 0,
+            summonCd: 0,
+            hit: false, hitTimer: 0, hitStun: 0,
+            shakeX: 0, flashTimer: 0,
+            invincible: 0,
+            dropThrough: 0,
+            updashCd: 0, updashActive: false, updashTimer: 0, updashHit: false,
+            diving: false,
+            teleportCd: 0,
+            actionLock: 0, // 前后摇锁定帧数
+            wingDive: false, wingDiveTimer: 0, // 翅膀俯冲
+        };
+    }
+
+    let p1, p2;
+    const keys = {}, justPressed = {};
+    let frameCount = 0;
+    let aiMode = false;
+    const aiKeys = {}, aiJustPressed = {};
+    let aiThinkTimer = 0, aiState = 'idle', aiStateTimer = 0;
+    let aiDodgeTimer = 0, aiComboStep = 0;
+
+    function toggleMode() {
+        aiMode = !aiMode;
+        let btn = document.getElementById('modeBtn');
+        btn.textContent = aiMode ? '模式: 人机对战' : '模式: 双人对战';
+        btn.className = aiMode ? 'ai' : '';
+        let p2row = document.querySelector('.keys-row.p2');
+        if (aiMode) {
+            p2row.innerHTML = '<span class="label" style="color:#f90">玩家2</span><span class="ai-label">🤖 AI 控制中</span>';
+        } else {
+            p2row.innerHTML = '<span class="label">玩家2</span>' +
+                '<span class="key">←</span><span class="key">→</span><span class="desc">左右移动</span>' +
+                '<span class="key">↓</span><span class="desc">防御</span>' +
+                '<span class="key">1</span><span class="desc">攻击</span>' +
+                '<span class="key">2</span><span class="desc">跳跃</span>' +
+                '<span class="key">3</span><span class="desc">残影瞬移</span>' +
+                '<span class="key">4</span><span class="desc">远攻</span>' +
+                '<span class="key">5</span><span class="desc">必杀</span>' +
+                '<span class="key">6</span><span class="desc">召唤援助</span>';
+        }
+        resetGame();
+    }
+
+    function resetGame() {
+        currentMap = (currentMap + 1) % maps.length;
+        platforms = maps[currentMap].platforms;
+        p1 = createFighter(300, '#00d4ff', '#0088aa', 1, 'P1');
+        p2 = createFighter(980, '#ff6600', '#aa4400', -1, 'P2');
+        particles = []; projectiles = []; ultimates = []; summons = []; dmgTexts = [];
+        gameOver = false; winner = '';
+        screenShake = 0; shakeTimer = 0;
+        slowMo = 1; slowTimer = 0;
+        roundTimer = 0;
+        resultEl.style.display = 'none';
+        restartBtn.style.display = 'none';
+    }
+    resetGame();
+
+    document.addEventListener('keydown', e => {
+        let k = e.key.toLowerCase();
+        if (!keys[k]) justPressed[k] = true;
+        keys[k] = true;
+        e.preventDefault();
+    });
+    document.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; e.preventDefault(); });
+
+    // === 粒子系统 ===
+    function spawnP(x, y, color, count, spread, life) {
+        spread = spread || 8; life = life || 30;
+        for (let i = 0; i < count; i++) {
+            particles.push({
+                x, y,
+                vx: (Math.random() - 0.5) * spread,
+                vy: (Math.random() - 0.5) * spread - 1,
+                life: life * (0.5 + Math.random() * 0.5),
+                maxLife: life,
+                color,
+                size: 1.5 + Math.random() * 3.5,
+            });
+        }
+    }
+
+    function spawnDmgText(x, y, dmg, color) {
+        dmgTexts.push({ x, y, text: '-' + Math.round(dmg), color, life: 40, vy: -2 });
+    }
+
+    // === 伤害系统 ===
+    function dealDamage(attacker, target, dmg, knockX, knockY) {
+        if (target.invincible > 0) return;
+        if (target.blocking) {
+            dmg *= BLOCK_REDUCE;
+            spawnP(target.x + target.faceDir * -15, target.y - 35, '#8ff', 8, 5);
+        }
+        target.hp -= dmg;
+        attacker.energy = Math.min(attacker.maxEnergy, attacker.energy + dmg * 0.6);
+        target.energy = Math.min(target.maxEnergy, target.energy + dmg * 0.4);
+        target.hit = true;
+        target.hitTimer = 10;
+        target.hitStun = target.blocking ? 3 : 8;
+        if (knockX && !target.blocking) { target.vx = knockX; target.vy = knockY || -3; target.grounded = false; }
+        target.shakeX = (attacker.x < target.x ? 1 : -1) * 10;
+        screenShake = 6; shakeTimer = 8;
+        let pc = target.blocking ? '#8ff' : '#ff0';
+        spawnP(target.x, target.y - 35, pc, target.blocking ? 6 : 12);
+        spawnDmgText(target.x, target.y - 70, dmg, target.blocking ? '#8ff' : '#f44');
+        if (target.hp <= 0) {
+            target.hp = 0;
+            gameOver = true;
+            winner = attacker === p1 ? '玩家1 胜利!' : '玩家2 胜利!';
+            spawnP(target.x, target.y - 35, '#e94560', 60, 14);
+            spawnP(target.x, target.y - 35, '#fff', 30, 10);
+            slowMo = 0.2; slowTimer = 60;
+            screenShake = 15; shakeTimer = 30;
+        }
+    }
+
+    // === 输入 ===
+    function handleInput(f, opp, kLeft, kRight, kUp, kBlock, kAtk, kJump, kDash, kRanged, kUlti, kSummon) {
+        if (gameOver) return;
+        if (f.hitStun > 0 || f.diving || f.updashActive || f.wingDive) return;
+
+        f.vx = 0;
+        if (keys[kLeft]) { f.vx = -WALK_SPEED; f.faceDir = -1; }
+        if (keys[kRight]) { f.vx = WALK_SPEED; f.faceDir = 1; }
+
+        // 前后摇锁定期间：只能移动/跳跃，不能攻击/技能
+        if (f.actionLock > 0) {
+            // 跳下平台仍然允许
+            if (keys[kBlock] && justPressed[kJump] && f.grounded && f.y < GROUND) {
+                f.dropThrough = 12; f.grounded = false; f.vy = 2;
+            } else if (justPressed[kJump] && f.jumpCount < 2) {
+                f.vy = JUMP_FORCE; f.grounded = false; f.jumpCount++;
+                if (f.jumpCount === 2) spawnP(f.x, f.y, '#fff', 8, 5);
+            }
+            f.blocking = !!keys[kBlock] && !f.attacking;
+            return;
+        }
+
+        // 跳下平台 S+K / ↓+2
+        if (keys[kBlock] && justPressed[kJump] && f.grounded && f.y < GROUND) {
+            f.dropThrough = 12;
+            f.grounded = false;
+            f.vy = 2;
+        }
+        // 二段跳 K/2
+        else if (justPressed[kJump] && f.jumpCount < 2) {
+            f.vy = JUMP_FORCE;
+            f.grounded = false;
+            f.jumpCount++;
+            if (f.jumpCount === 2) spawnP(f.x, f.y, '#fff', 8, 5);
+        }
+
+        // 防御 S/↓
+        f.blocking = !!keys[kBlock] && !f.attacking;
+
+        // 尖刺冲刺 W+J / ↑+1 (竖直向上)
+        if (keys[kUp] && justPressed[kAtk] && f.updashCd <= 0 && !f.ultiActive) {
+            f.updashCd = UPDASH_CD;
+            f.updashActive = true;
+            f.updashTimer = 40;
+            f.updashHit = false;
+            f.vy = -20;
+            f.vx = 0;
+            f.grounded = false;
+            f.invincible = 10;
+            f.blocking = false;
+            let dc = f === p1 ? '#4ff' : '#fa4';
+            spawnP(f.x, f.y - 10, dc, 18, 10);
+            spawnP(f.x, f.y, '#fff', 12, 6);
+            screenShake = 4; shakeTimer = 6;
+        }
+        // 丝带拉人 S+J / ↓+1
+        else if (keys[kBlock] && justPressed[kAtk] && f.teleportCd <= 0 && !f.ultiActive) {
+            f.teleportCd = TELEPORT_CD;
+            f.blocking = false;
+            f.actionLock = 20;
+            let rc = f === p1 ? '#f4a' : '#fa4';
+            // 丝带射程：面朝方向500px内
+            let rdx = opp.x - f.x;
+            let rdy = (opp.y - 35) - (f.y - 35);
+            let rdist = Math.sqrt(rdx * rdx + rdy * rdy);
+            // 丝带视觉弹幕
+            projectiles.push({
+                x: f.x + f.faceDir * 20, y: f.y - 35,
+                vx: 0, vy: 0,
+                owner: f, target: opp, color: rc,
+                life: 15, size: 4, trail: [], type: 'ribbon',
+                dmg: 0, startX: f.x + f.faceDir * 20, startY: f.y - 35,
+                endX: f.x + f.faceDir * 500, endY: f.y - 35,
+                hit: false,
+            });
+            // 命中判定：面朝方向且距离500内
+            if (rdist < 500 && ((f.faceDir > 0 && rdx > 0) || (f.faceDir < 0 && rdx < 0))
+                && Math.abs(rdy) < 60 && opp.invincible <= 0) {
+                // 将对手拉到身前
+                opp.x = f.x + f.faceDir * 50;
+                opp.y = f.y;
+                opp.vx = 0; opp.vy = 0;
+                opp.hitStun = 15;
+                dealDamage(f, opp, 5, 0, 0);
+                spawnP(opp.x, opp.y - 35, '#fff', 12, 6);
+                screenShake = 4; shakeTimer = 6;
+            }
+            spawnP(f.x + f.faceDir * 20, f.y - 35, rc, 10, 5);
+        }
+        // 俯冲攻击 空中J / 空中1 (45度斜冲刺)
+        else if (justPressed[kAtk] && !f.grounded && !f.diving && !f.ultiActive) {
+            f.diving = true;
+            f.vy = 8;
+            f.vx = f.faceDir * 8;
+            f.invincible = 6;
+            let dc = f === p1 ? '#f44' : '#fa4';
+            spawnP(f.x, f.y - 20, dc, 12, 6);
+        }
+        // 普攻 J/1 (4段连击) — 仅地面
+        else if (justPressed[kAtk] && f.grounded && f.atkCd <= 0 && !f.ultiActive && !f.blocking) {
+            f.attacking = true;
+            f.atkTimer = 21;
+            f.atkCd = ATK_CD;
+            f.actionLock = 24; // 攻击后摇
+            if (f.comboTimer > 0) { f.comboCount = (f.comboCount + 1) % 4; } else { f.comboCount = 0; }
+            f.comboTimer = 53;
+        }
+
+        // 残影瞬移 L/3
+        if (justPressed[kDash] && f.dashCd <= 0) {
+            f.dashCd = DASH_CD;
+            let oldX = f.x;
+            f.x += f.faceDir * 120;
+            f.x = Math.max(30, Math.min(W - 30, f.x));
+            f.invincible = 10;
+            f.actionLock = 6;
+            // 残影粒子（从旧位置到新位置）
+            let dc = f === p1 ? '#0ff' : '#f60';
+            for (let gi = 0; gi < 5; gi++) {
+                let gx = oldX + (f.x - oldX) * (gi / 5);
+                spawnP(gx, f.y - 30, dc, 2, 5);
+                spawnP(gx, f.y - 20, dc, 2, 4);
+            }
+            spawnP(oldX, f.y - 30, '#fff', 12, 6);
+            spawnP(f.x, f.y - 30, '#fff', 10, 5);
+        }
+
+        // 冲击波 W+U / ↑+4 (圆形击退)
+        if (keys[kUp] && justPressed[kRanged] && f.shockCd <= 0 && !f.ultiActive) {
+            f.shockCd = SHOCK_CD;
+            f.blocking = false;
+            f.actionLock = 21; // 冲击波后摇
+            let pc = f === p1 ? '#af0' : '#fa0';
+            let swX = f.x, swY = f.y - 30;
+            let swRadius = 240;
+            // 瞬间判定范围内敌人
+            let odx = opp.x - swX, ody = (opp.y - 35) - swY;
+            let odist = Math.sqrt(odx * odx + ody * ody);
+            if (odist < swRadius && opp.invincible <= 0) {
+                let pushDir = odist > 0 ? odx / odist : f.faceDir;
+                let pushY = odist > 0 ? ody / odist : -0.5;
+                dealDamage(f, opp, RANGED_DMG * 0.7, pushDir * 14, pushY * 8 - 6);
+                spawnP(opp.x, opp.y - 35, '#fff', 15, 8);
+            }
+            screenShake = 6; shakeTimer = 10;
+            // 生成冲击波视觉对象
+            projectiles.push({
+                x: swX, y: swY,
+                vx: 0, vy: 0,
+                owner: f, target: opp, color: pc,
+                life: 15, size: swRadius, trail: [], type: 'shockwave',
+                dmg: 0,
+            });
+            spawnP(swX, swY, pc, 25, 12);
+            spawnP(swX, swY, '#fff', 15, 8);
+        }
+        // 激光 S+U / ↓+4 (瞬发直线)
+        else if (keys[kBlock] && justPressed[kRanged] && f.grounded && f.laserCd <= 0 && !f.ultiActive) {
+            f.laserCd = LASER_CD;
+            f.blocking = false;
+            f.actionLock = 19; // 激光后摇
+            let pc = f === p1 ? '#f4f' : '#ff4';
+            let laserY = f.y - 35;
+            let laserX1 = f.x + f.faceDir * 15;
+            let laserX2 = f.faceDir > 0 ? W + 20 : -20;
+            // 瞬间判定：敌人在激光线上
+            let oppCX = opp.x, oppCY = opp.y - 35;
+            if (Math.abs(oppCY - laserY) < 45 &&
+                ((f.faceDir > 0 && oppCX > f.x) || (f.faceDir < 0 && oppCX < f.x)) &&
+                opp.invincible <= 0) {
+                dealDamage(f, opp, RANGED_DMG * 1.3, f.faceDir * 6, -3);
+                spawnP(opp.x, opp.y - 35, '#fff', 15, 8);
+                screenShake = 5; shakeTimer = 8;
+            }
+            // 生成激光视觉对象
+            projectiles.push({
+                x: laserX1, y: laserY,
+                vx: 0, vy: 0,
+                owner: f, target: opp, color: pc,
+                life: 12, size: 6, trail: [], type: 'laser',
+                dmg: 0, x2: laserX2, faceDir: f.faceDir,
+            });
+            spawnP(f.x + f.faceDir * 30, laserY, pc, 18, 8);
+            spawnP(f.x + f.faceDir * 30, laserY, '#fff', 10, 5);
+        }
+        // 翅膀俯冲 空中U / 空中4 (竖直向下)
+        else if (justPressed[kRanged] && !f.grounded && f.wingDiveCd <= 0 && !f.ultiActive && !f.wingDive) {
+            f.wingDiveCd = WINGDIVE_CD;
+            f.wingDive = true;
+            f.wingDiveTimer = 60;
+            f.vy = 9;
+            f.vx = 0;
+            f.invincible = 8;
+            let dc = f === p1 ? '#4ff' : '#ff4';
+            spawnP(f.x, f.y - 30, dc, 20, 10);
+            spawnP(f.x, f.y - 30, '#fff', 12, 6);
+        }
+        // 远攻 U/4 — 仅地面（三连弹，y轴高低差异）
+        else if (justPressed[kRanged] && f.grounded && f.rangedCd <= 0 && !f.ultiActive) {
+            f.rangedCd = RANGED_CD;
+            f.actionLock = 13; // 远攻后摇
+            let pc = f === p1 ? '#0ff' : '#fa0';
+            let offsets = [-20, 0, 20]; // y轴偏移：上中下
+            for (let oi = 0; oi < 3; oi++) {
+                projectiles.push({
+                    x: f.x + f.faceDir * 25, y: f.y - 40 + offsets[oi],
+                    vx: f.faceDir * RANGED_SPD, vy: 0,
+                    owner: f, target: opp, color: pc,
+                    life: 90, size: 6, trail: [], type: 'normal',
+                    dmg: Math.floor(RANGED_DMG / 2),
+                });
+            }
+            spawnP(f.x + f.faceDir * 25, f.y - 40, pc, 12, 6);
+        }
+
+        // 必杀 I/5 — 释放前慢动作（双方生效），释放时无慢动作
+        if (justPressed[kUlti] && f.ultiCd <= 0 && f.energy >= ULTI_COST && !f.ultiActive) {
+            f.energy -= ULTI_COST;
+            f.ultiCd = ULTI_CD;
+            f.ultiActive = true;
+            let uc = f === p1 ? '#0ff' : '#f60';
+            // 释放前慢动作蓄力（双方都被减速）
+            slowMo = 0.12; slowTimer = 45;
+
+            if (f.grounded) {
+                // 地面大招：身边瞬间爆发 + 8秒火焰团
+                f.ultiTimer = 20;
+                let dx = Math.abs(f.x - opp.x);
+                let dy = Math.abs((f.y - 35) - (opp.y - 35));
+                if (dx < 100 && dy < 80 && opp.invincible <= 0) {
+                    dealDamage(f, opp, ULTI_DMG, f.faceDir * 10, -8);
+                }
+                spawnP(f.x, f.y - 35, '#fff', 40, 16);
+                spawnP(f.x, f.y - 35, uc, 30, 12);
+                screenShake = 12; shakeTimer = 20;
+                ultimates.push({
+                    type: 'flame',
+                    x: f.x, y: f.y - 30,
+                    owner: f, target: opp, color: uc,
+                    timer: 480, hitInterval: 0, radius: 45,
+                });
+            } else {
+                // 空中大招：瞬移到敌方斜上方 + 下斩（范围大幅扩大）
+                f.ultiTimer = 40;
+                spawnP(f.x, f.y - 30, uc, 20, 10);
+                f.x = opp.x + (Math.random() < 0.5 ? -50 : 50);
+                f.y = opp.y - 100;
+                f.vy = 13;
+                f.vx = opp.x > f.x ? 3 : -3;
+                f.faceDir = opp.x > f.x ? 1 : -1;
+                f.invincible = 20;
+                spawnP(f.x, f.y - 20, '#fff', 20, 10);
+                screenShake = 10; shakeTimer = 20;
+                ultimates.push({
+                    type: 'slash',
+                    x: f.x, y: f.y,
+                    owner: f, target: opp, color: uc,
+                    timer: 35, hit: false, dir: f.faceDir,
+                });
+            }
+        }
+
+        // 召唤援助 O/6 — 生成5秒存续的小型AI
+        if (justPressed[kSummon] && f.summonCd <= 0) {
+            f.summonCd = SUMMON_CD;
+            let sc = f === p1 ? '#4fc' : '#fc4';
+            summons.push({
+                x: f.x + f.faceDir * 40, y: f.y,
+                vx: 0, vy: 0,
+                owner: f, target: opp, color: sc,
+                timer: 300, faceDir: f.faceDir,
+                grounded: true,
+                atkCd: 0, attacking: false, atkTimer: 0,
+            });
+            spawnP(f.x + f.faceDir * 40, f.y - 20, sc, 15, 8);
+            spawnP(f.x + f.faceDir * 40, f.y - 20, '#fff', 10, 5);
+        }
+    }
+
+    // === 更新角色 ===
+    function updateFighter(f, opp) {
+        // 冷却
+        if (f.actionLock > 0) f.actionLock--;
+        if (f.atkCd > 0) f.atkCd--;
+        if (f.rangedCd > 0) f.rangedCd--;
+        if (f.shockCd > 0) f.shockCd--;
+        if (f.laserCd > 0) f.laserCd--;
+        if (f.wingDiveCd > 0) f.wingDiveCd--;
+        if (f.dashCd > 0) f.dashCd--;
+        if (f.ultiCd > 0) f.ultiCd--;
+        if (f.summonCd > 0) f.summonCd--;
+        if (f.invincible > 0) f.invincible--;
+        if (f.dropThrough > 0) f.dropThrough--;
+        if (f.updashCd > 0) f.updashCd--;
+        if (f.teleportCd > 0) f.teleportCd--;
+        if (f.comboTimer > 0) f.comboTimer--;
+        if (f.hitStun > 0) { f.hitStun--; f.vx *= 0.85; }
+        if (f.flashTimer > 0) f.flashTimer--;
+
+        // 冲刺（残影瞬移已不再使用dashing状态，保留dashCd倒计时即可）
+
+        // 物理
+        f.vy += GRAVITY;
+        f.x += f.vx;
+        f.y += f.vy;
+        // 平台碰撞 (单向，仅下落时)
+        f.grounded = false;
+        if (f.dropThrough <= 0 && f.vy >= 0) {
+            for (let plat of platforms) {
+                if (f.x > plat.x && f.x < plat.x + plat.w) {
+                    let prevY = f.y - f.vy;
+                    if (prevY <= plat.y && f.y >= plat.y) {
+                        f.y = plat.y;
+                        f.vy = 0;
+                        f.grounded = true;
+                        break;
+                    }
+                }
+            }
+        }
+        if (f.y >= GROUND) { f.y = GROUND; f.vy = 0; f.grounded = true; }
+        if (f.grounded) f.jumpCount = 0;
+        f.x = Math.max(25, Math.min(W - 25, f.x));
+
+        // 普攻判定 (4段连击)
+        if (f.attacking) {
+            f.atkTimer--;
+            if (f.atkTimer === 11) {
+                let range = f.comboCount === 3 ? 70 : ATK_RANGE;
+                let atkX = f.x + f.faceDir * 35;
+                let dx = Math.abs(atkX - opp.x);
+                let dy = Math.abs((f.y - 35) - (opp.y - 35));
+                if (dx < range && dy < 55) {
+                    let dmg = ATK_DMG + Math.random() * 4;
+                    let kx, ky;
+                    if (f.comboCount === 0) { kx = f.faceDir * 3; ky = -2; }
+                    else if (f.comboCount === 1) { kx = f.faceDir * 4; ky = -3; dmg *= 1.1; }
+                    else if (f.comboCount === 2) { kx = f.faceDir * 3; ky = -7; dmg *= 1.2; }
+                    else { kx = f.faceDir * 8; ky = -5; dmg *= 1.6; }
+                    dealDamage(f, opp, dmg, kx, ky);
+                }
+            }
+            if (f.atkTimer <= 0) f.attacking = false;
+        }
+
+        // 尖刺冲刺判定
+        if (f.updashActive) {
+            f.updashTimer--;
+            spawnP(f.x, f.y - 10, f === p1 ? '#4ff' : '#fa4', 1, 4);
+            if (!f.updashHit && opp.invincible <= 0) {
+                let dx = Math.abs(f.x - opp.x);
+                let dy = Math.abs((f.y - 50) - (opp.y - 35));
+                if (dx < 300 && dy < 390) {
+                    dealDamage(f, opp, UPDASH_DMG, f.faceDir * 3, -12);
+                    f.updashHit = true;
+                    spawnP(f.x, f.y - 50, '#fff', 15, 8);
+                    screenShake = 5; shakeTimer = 8;
+                }
+            }
+            // W+J→U无缝衔接俯冲
+            let uKey = (f === p1) ? justPressed['u'] : (f === p2 && !aiMode) ? justPressed['4'] : (f === p2 && aiMode) ? aiJustPressed['4'] : false;
+            if (uKey && f.wingDiveCd <= 0 && !f.wingDive) {
+                f.updashActive = false;
+                f.wingDiveCd = WINGDIVE_CD;
+                f.wingDive = true;
+                f.wingDiveTimer = 60;
+                f.vy = 9;
+                f.vx = 0;
+                f.invincible = 8;
+                let wc = f === p1 ? '#4ff' : '#ff4';
+                spawnP(f.x, f.y - 30, wc, 20, 10);
+                spawnP(f.x, f.y - 30, '#fff', 12, 6);
+            }
+            if (f.updashTimer <= 0 || f.grounded) f.updashActive = false;
+        }
+
+        // 俯冲攻击落地判定
+        if (f.diving) {
+            spawnP(f.x, f.y, f === p1 ? '#f44' : '#fa4', 1, 3);
+            let dx = Math.abs(f.x - opp.x);
+            let dy = Math.abs((f.y - 20) - (opp.y - 35));
+            if (dx < 50 && dy < 50 && opp.invincible <= 0) {
+                dealDamage(f, opp, DIVE_DMG, f.faceDir * 6, -6);
+                f.diving = false;
+                f.vy = -8;
+                spawnP(f.x, f.y - 20, '#fff', 15, 8);
+                screenShake = 4; shakeTimer = 6;
+            }
+            if (f.grounded) {
+                f.diving = false;
+                let gdx = Math.abs(f.x - opp.x);
+                let gdy = Math.abs(f.y - opp.y);
+                if (gdx < 80 && gdy < 50 && opp.invincible <= 0) {
+                    dealDamage(f, opp, DIVE_DMG * 0.8, f.faceDir * 5, -8);
+                }
+                spawnP(f.x, f.y - 5, f === p1 ? '#f44' : '#fa4', 20, 10);
+                screenShake = 5; shakeTimer = 8;
+            }
+        }
+
+        // 翅膀俯冲
+        if (f.wingDive) {
+            f.wingDiveTimer--;
+            let wc = f === p1 ? '#4ff' : '#ff4';
+            spawnP(f.x - 20, f.y - 30, wc, 1, 4);
+            spawnP(f.x + 20, f.y - 30, wc, 1, 4);
+            if (f.grounded) {
+                f.wingDive = false;
+                f.actionLock = 18; // 落地后摇
+                let blastR = 220;
+                // 范围伤害判定
+                let odx = opp.x - f.x, ody = (opp.y - 35) - (f.y - 10);
+                let odist = Math.sqrt(odx * odx + ody * ody);
+                if (odist < blastR && opp.invincible <= 0) {
+                    let pushDir = odist > 0 ? odx / odist : f.faceDir;
+                    dealDamage(f, opp, RANGED_DMG * 1.5, pushDir * 10, -10);
+                    spawnP(opp.x, opp.y - 35, '#fff', 20, 10);
+                }
+                // 矩形碎玻璃特效（范围×2匹配翅膀）
+                let shardCount = 22;
+                for (let si = 0; si < shardCount; si++) {
+                    let sx = f.x + (Math.random() - 0.5) * 280;
+                    let sy = f.y - 10 - Math.random() * 60;
+                    let spd = 2 + Math.random() * 4;
+                    let ang = Math.atan2(sy - (f.y - 20), sx - f.x) + (Math.random() - 0.5) * 0.5;
+                    projectiles.push({
+                        x: sx, y: sy,
+                        vx: Math.cos(ang) * spd, vy: -2 - Math.random() * 5,
+                        owner: f, target: opp, color: wc,
+                        life: 20 + Math.floor(Math.random() * 12), size: 3 + Math.random() * 5,
+                        trail: [], type: 'glassshard', dmg: 0,
+                        ang: Math.random() * Math.PI * 2,
+                        spin: (Math.random() - 0.5) * 0.25,
+                        w: 4 + Math.random() * 8, h: 6 + Math.random() * 10,
+                    });
+                }
+                // 落地白色闪光
+                spawnP(f.x, f.y - 10, '#fff', 40, 18);
+                spawnP(f.x, f.y - 10, wc, 30, 14);
+                // 矩形裂纹线条粒子
+                for (let ci = 0; ci < 10; ci++) {
+                    let cx = f.x + (Math.random() - 0.5) * 120;
+                    spawnP(cx, f.y - 2 - Math.random() * 15, '#cef', 2, 3);
+                }
+                screenShake = 14; shakeTimer = 20;
+            }
+            if (f.wingDiveTimer <= 0) f.wingDive = false;
+        }
+
+        // 大招状态
+        if (f.ultiActive) { f.ultiTimer--; if (f.ultiTimer <= 0) f.ultiActive = false; }
+
+        // 受击
+        if (f.hit) {
+            f.hitTimer--;
+            f.shakeX *= 0.75;
+            if (f.hitTimer <= 0) { f.hit = false; f.shakeX = 0; }
+        }
+    }
+
+    // === 更新投射物 ===
+    function updateProjectiles() {
+        for (let i = projectiles.length - 1; i >= 0; i--) {
+            let p = projectiles[i];
+            p.trail.push({ x: p.x, y: p.y });
+            if (p.trail.length > 10) p.trail.shift();
+
+            // 激光/冲击波/丝带：不移动，只倒计时
+            if (p.type === 'laser' || p.type === 'shockwave' || p.type === 'ribbon') { p.life--; if (p.life <= 0) projectiles.splice(i, 1); continue; }
+
+            // 流星碎片：受重力+减速
+            if (p.type === 'meteor') {
+                p.vy += 0.3;
+                p.x += p.vx; p.y += p.vy;
+                p.vx *= 0.96;
+                p.life--;
+                if (p.life <= 0 || p.y > GROUND + 10) { projectiles.splice(i, 1); }
+                continue;
+            }
+
+            // 冰碎片/玻璃碎片：受重力+旋转+淡出
+            if (p.type === 'iceshard' || p.type === 'glassshard') {
+                p.vy += 0.35;
+                p.ang += p.spin;
+                p.x += p.vx; p.y += p.vy;
+                p.vx *= 0.97;
+                p.life--;
+                if (p.life <= 0 || p.y > GROUND + 10) { projectiles.splice(i, 1); }
+                continue;
+            }
+
+            // 弧线弹受重力影响
+            if (p.type === 'arc') p.vy += 0.45;
+
+            p.x += p.vx; p.y += p.vy;
+            p.life--;
+
+            // 地波：检测平台边缘掉落
+            if (p.type === 'wave') {
+                let onSurface = false;
+                if (p.y >= GROUND - 10) { p.y = GROUND - 8; p.groundY = GROUND - 8; onSurface = true; }
+                else {
+                    for (let plat of platforms) {
+                        if (p.x > plat.x && p.x < plat.x + plat.w && Math.abs(p.y - plat.y + 8) < 15) {
+                            p.y = plat.y - 8; p.groundY = plat.y - 8; onSurface = true; break;
+                        }
+                    }
+                }
+                if (!onSurface) { p.vy = 4; } // 掉下平台
+            }
+
+            // 弧线弹落地爆炸
+            if (p.type === 'arc' && p.y >= GROUND) {
+                spawnP(p.x, GROUND, p.color, 12, 7);
+                // 落地范围伤害
+                if (p.target.invincible <= 0) {
+                    let dx = Math.abs(p.x - p.target.x);
+                    let dy = Math.abs(GROUND - p.target.y);
+                    if (dx < 50 && dy < 60) {
+                        dealDamage(p.owner, p.target, p.dmg || RANGED_DMG * 0.7, p.vx > 0 ? 3 : -3, -4);
+                    }
+                }
+                projectiles.splice(i, 1); continue;
+            }
+
+            // 命中检测
+            if (p.target.invincible <= 0) {
+                let hitR = p.type === 'wave' ? 35 : 30;
+                let hitH = p.type === 'wave' ? 50 : 45;
+                let dx = Math.abs(p.x - p.target.x);
+                let dy = Math.abs(p.y - (p.target.y - 35));
+                if (dx < hitR && dy < hitH) {
+                    let dmg = p.dmg || RANGED_DMG;
+                    let kx = p.vx > 0 ? 4 : -4;
+                    let ky = -3;
+                    dealDamage(p.owner, p.target, dmg, kx, ky);
+                    spawnP(p.x, p.y, p.color, 15, 8);
+                    projectiles.splice(i, 1); continue;
+                }
+            }
+            if (p.life <= 0 || p.x < -30 || p.x > W + 30) projectiles.splice(i, 1);
+        }
+    }
+
+    // === 更新必杀 ===
+    function updateUltimates() {
+        for (let i = ultimates.length - 1; i >= 0; i--) {
+            let u = ultimates[i];
+            u.timer--;
+
+            if (u.type === 'flame') {
+                // 火焰团：跟随施法者，持续8秒，周期伤害
+                u.x = u.owner.x;
+                u.y = u.owner.y - 30;
+                u.hitInterval--;
+                if (u.hitInterval <= 0 && u.target.invincible <= 0) {
+                    let dx = Math.abs(u.x - u.target.x);
+                    let dy = Math.abs(u.y - (u.target.y - 35));
+                    if (dx < u.radius + 20 && dy < u.radius + 30) {
+                        dealDamage(u.owner, u.target, 2 + Math.random() * 1, u.owner.faceDir * 2, -1);
+                        u.hitInterval = 30;
+                        spawnP(u.target.x, u.target.y - 35, u.color, 10, 6);
+                    }
+                }
+                // 火焰粒子
+                let angle = Math.random() * Math.PI * 2;
+                let dist = Math.random() * u.radius;
+                spawnP(u.x + Math.cos(angle) * dist, u.y + Math.sin(angle) * dist,
+                    Math.random() < 0.5 ? u.color : '#fa0', 1, 4);
+                // 即将消失闪烁
+                if (u.timer < 90 && u.timer % 15 < 8) {
+                    u.radius = 35;
+                } else {
+                    u.radius = 45;
+                }
+            } else if (u.type === 'slash') {
+                // 下斩：跟踪施法者位置
+                u.x = u.owner.x;
+                u.y = u.owner.y;
+                if (!u.hit && u.target.invincible <= 0) {
+                    let dx = Math.abs(u.x - u.target.x);
+                    let dy = Math.abs((u.y + 20) - (u.target.y - 20));
+                    if (dx < 250 && dy < 250) {
+                        dealDamage(u.owner, u.target, ULTI_DMG * 1.2, u.dir * 8, 10);
+                        u.hit = true;
+                        spawnP(u.target.x, u.target.y - 35, '#fff', 30, 14);
+                        spawnP(u.target.x, u.target.y - 35, u.color, 25, 10);
+                        screenShake = 15; shakeTimer = 20;
+                        // 流星碎裂特效
+                        for (let mi = 0; mi < 14; mi++) {
+                            let ma = (mi / 14) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
+                            let ms = 4 + Math.random() * 7;
+                            projectiles.push({
+                                x: u.target.x, y: u.target.y - 35,
+                                vx: Math.cos(ma) * ms, vy: Math.sin(ma) * ms - 3,
+                                owner: u.owner, target: u.target, color: mi % 3 === 0 ? '#fff' : (mi % 3 === 1 ? u.color : '#fa0'),
+                                life: 15 + Math.floor(Math.random() * 10), size: 2 + Math.random() * 4,
+                                trail: [], type: 'meteor', dmg: 0,
+                            });
+                        }
+                    }
+                }
+                spawnP(u.x, u.y - 20, u.color, 2, 5);
+            }
+
+            if (u.timer <= 0) {
+                if (u.type === 'flame') spawnP(u.x, u.y, u.color, 20, 10);
+                ultimates.splice(i, 1);
+            }
+        }
+    }
+
+    // === 更新召唤兽 (小型AI人机) ===
+    function updateSummons() {
+        for (let i = summons.length - 1; i >= 0; i--) {
+            let s = summons[i];
+            s.timer--;
+            if (s.atkCd > 0) s.atkCd--;
+            if (s.atkTimer > 0) s.atkTimer--;
+            if (s.atkTimer <= 0) s.attacking = false;
+
+            // 追踪敌人
+            let dx = s.target.x - s.x;
+            let dist = Math.abs(dx);
+            s.faceDir = dx > 0 ? 1 : -1;
+            if (dist > 50) {
+                s.vx = s.faceDir * 2.5;
+            } else {
+                s.vx = 0;
+                // 近身攻击
+                if (s.atkCd <= 0 && s.target.invincible <= 0) {
+                    let dy = Math.abs(s.y - s.target.y);
+                    if (dist < 55 && dy < 50) {
+                        dealDamage(s.owner, s.target, SUMMON_DMG * 0.5 + Math.random() * 3, s.faceDir * 4, -3);
+                        s.atkCd = 30;
+                        s.attacking = true;
+                        s.atkTimer = 8;
+                        spawnP(s.x + s.faceDir * 15, s.y - 15, s.color, 6, 4);
+                    }
+                }
+            }
+
+            // 物理
+            s.vy = (s.vy || 0) + GRAVITY;
+            s.x += s.vx;
+            s.y += s.vy;
+            s.grounded = false;
+            for (let plat of platforms) {
+                if (s.x > plat.x && s.x < plat.x + plat.w && s.vy >= 0) {
+                    let prevY = s.y - s.vy;
+                    if (prevY <= plat.y && s.y >= plat.y) {
+                        s.y = plat.y; s.vy = 0; s.grounded = true; break;
+                    }
+                }
+            }
+            if (s.y >= GROUND) { s.y = GROUND; s.vy = 0; s.grounded = true; }
+            s.x = Math.max(15, Math.min(W - 15, s.x));
+
+            // 偶尔跳跃追敌
+            if (s.grounded && s.target.y < s.y - 30 && Math.random() < 0.05) {
+                s.vy = -10; s.grounded = false;
+            }
+
+            // 消散
+            if (s.timer <= 0) {
+                spawnP(s.x, s.y - 15, s.color, 15, 8);
+                summons.splice(i, 1);
+            }
+            // 闪烁提示即将消失
+            if (s.timer < 60 && s.timer % 10 < 5) {
+                spawnP(s.x, s.y - 10, '#fff', 1, 2);
+            }
+        }
+    }
+
+    // === 绘制 ===
+    function drawBg() {
+        let m = maps[currentMap];
+        let g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, m.bg[0]);
+        g.addColorStop(0.6, m.bg[1]);
+        g.addColorStop(1, m.bg[2]);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+
+        // 远景建筑/装饰
+        ctx.fillStyle = m.building;
+        if (currentMap === 0) {
+            for (let i = 0; i < 12; i++) {
+                let bx = i * 115 + 20, bw = 60 + Math.sin(i*3)*30, bh = 80 + Math.sin(i*5)*50;
+                ctx.fillRect(bx, GROUND - bh + 2, bw, bh);
+            }
+        } else {
+            // 明亮地图：远景云朵和山丘
+            ctx.globalAlpha = 0.4;
+            ctx.fillStyle = '#fff';
+            for (let i = 0; i < 6; i++) {
+                let cx = i * 230 + 50 + Math.sin(i*2)*40;
+                let cy = 60 + Math.sin(i*3)*30;
+                ctx.beginPath(); ctx.arc(cx, cy, 30, 0, Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.arc(cx+25, cy-5, 22, 0, Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.arc(cx-20, cy+3, 18, 0, Math.PI*2); ctx.fill();
+            }
+            ctx.globalAlpha = 0.3;
+            ctx.fillStyle = '#a0d468';
+            ctx.beginPath();
+            ctx.moveTo(0, GROUND);
+            for (let x = 0; x <= W; x += 40) {
+                ctx.lineTo(x, GROUND - 20 - Math.sin(x/100)*15);
+            }
+            ctx.lineTo(W, GROUND); ctx.closePath(); ctx.fill();
+            ctx.globalAlpha = 1;
+        }
+
+        // 地面
+        let gg = ctx.createLinearGradient(0, GROUND, 0, H);
+        gg.addColorStop(0, m.ground[0]);
+        gg.addColorStop(1, m.ground[1]);
+        ctx.fillStyle = gg;
+        ctx.fillRect(0, GROUND + 2, W, H - GROUND);
+        ctx.strokeStyle = m.line;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(0, GROUND + 2); ctx.lineTo(W, GROUND + 2); ctx.stroke();
+        // 地面格线
+        let lineAlpha = currentMap === 0 ? 0.15 : 0.1;
+        ctx.strokeStyle = currentMap === 0 ? 'rgba(233,69,96,' + lineAlpha + ')' : 'rgba(93,186,59,' + lineAlpha + ')';
+        ctx.lineWidth = 1;
+        for (let i = 0; i < W; i += 50) {
+            ctx.beginPath(); ctx.moveTo(i, GROUND + 2); ctx.lineTo(i, H); ctx.stroke();
+        }
+
+        // 平台
+        for (let plat of platforms) {
+            let pg = ctx.createLinearGradient(plat.x, plat.y - 4, plat.x, plat.y + 10);
+            pg.addColorStop(0, '#5a2880');
+            pg.addColorStop(1, '#2a1040');
+            ctx.fillStyle = pg;
+            ctx.fillRect(plat.x, plat.y, plat.w, 10);
+            ctx.strokeStyle = '#e94560';
+            ctx.lineWidth = 2;
+            ctx.shadowColor = '#e94560';
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.moveTo(plat.x, plat.y + 1);
+            ctx.lineTo(plat.x + plat.w, plat.y + 1);
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = 'rgba(233,69,96,0.2)';
+            ctx.lineWidth = 1;
+            for (let px = plat.x; px <= plat.x + plat.w; px += 25) {
+                ctx.beginPath(); ctx.moveTo(px, plat.y); ctx.lineTo(px, plat.y + 10); ctx.stroke();
+            }
+            ctx.fillStyle = 'rgba(233,69,96,0.05)';
+            ctx.fillRect(plat.x + 20, plat.y + 10, 8, GROUND - plat.y - 8);
+            ctx.fillRect(plat.x + plat.w - 28, plat.y + 10, 8, GROUND - plat.y - 8);
+        }
+    }
+
+    function drawBar(x, y, w, h, val, max, color, bgColor, align) {
+        let ratio = Math.max(0, val / max);
+        ctx.fillStyle = bgColor || '#222';
+        ctx.fillRect(x, y, w, h);
+        let barW = w * ratio;
+        if (align === 'right') {
+            ctx.fillStyle = color;
+            ctx.fillRect(x + w - barW, y, barW, h);
+        } else {
+            ctx.fillStyle = color;
+            ctx.fillRect(x, y, barW, h);
+        }
+        ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x, y, w, h);
+    }
+
+    function drawCdIcon(x, y, label, cd, maxCd, ready, keyColor) {
+        let r = 14;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fillStyle = ready ? (keyColor || '#4f4') : '#333';
+        ctx.fill();
+        if (!ready && maxCd > 0) {
+            ctx.beginPath(); ctx.moveTo(x, y);
+            let angle = -Math.PI/2 + (1 - cd/maxCd) * Math.PI * 2;
+            ctx.arc(x, y, r, -Math.PI/2, angle);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(100,255,100,0.3)';
+            ctx.fill();
+        }
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.strokeStyle = ready ? '#fff' : '#555';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = ready ? '#000' : '#888';
+        ctx.font = 'bold 10px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, x, y + 1);
+    }
+
+    function drawFighter(f) {
+        let bx = f.x + f.shakeX, by = f.y;
+        ctx.save();
+
+        // 无敌闪烁
+        if (f.invincible > 0 && Math.floor(Date.now()/50) % 2) { ctx.globalAlpha = 0.4; }
+
+        // 大招光环
+        if (f.ultiActive) {
+            ctx.globalAlpha = 0.25 + Math.sin(Date.now() / 50) * 0.15;
+            ctx.fillStyle = f.color;
+            ctx.beginPath();
+            ctx.arc(bx, by - 35, 40 + Math.sin(Date.now()/60)*6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+        }
+
+        // 移动尘土
+        if (f.grounded && Math.abs(f.vx) > 1.5 && Math.random() < 0.2) {
+            spawnP(bx - f.faceDir * 8, by, '#aa8866', 1, 3);
+        }
+
+        let bodyColor = f.hit ? '#fff' : f.color;
+        let lw = 3; // 火柴人线条粗细
+        let walk = Math.abs(f.vx) > 0.5 ? Math.sin(Date.now() / 60) * 12 : 0;
+
+        // 阴影
+        ctx.fillStyle = 'rgba(0,0,0,0.25)';
+        ctx.beginPath();
+        ctx.ellipse(f.x, GROUND + 4, 12, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = bodyColor;
+        ctx.lineWidth = lw;
+        ctx.lineCap = 'round';
+
+        // 腿（两条线）
+        let hipY = by - 22;
+        ctx.beginPath(); ctx.moveTo(bx, hipY); ctx.lineTo(bx - 8 - walk * 0.4, by); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(bx, hipY); ctx.lineTo(bx + 8 + walk * 0.4, by); ctx.stroke();
+
+        // 身体（一条竖线）
+        let shoulderY = by - 50;
+        ctx.beginPath(); ctx.moveTo(bx, hipY); ctx.lineTo(bx, shoulderY); ctx.stroke();
+
+        // 头（圆）
+        let headY = by - 62;
+        ctx.fillStyle = bodyColor;
+        ctx.beginPath(); ctx.arc(bx, headY, 10, 0, Math.PI * 2); ctx.fill();
+        // 眼睛
+        ctx.fillStyle = '#1a1a2e';
+        ctx.beginPath(); ctx.arc(bx + f.faceDir * 4, headY - 1, 2, 0, Math.PI * 2); ctx.fill();
+
+        // 手臂 (4段连击动画)
+        ctx.strokeStyle = bodyColor;
+        ctx.lineWidth = lw;
+        if (f.attacking) {
+            let fistColor, fistX, fistY;
+            if (f.comboCount === 0) {
+                // 直拳
+                fistX = bx + f.faceDir * 38; fistY = shoulderY + 6;
+                ctx.beginPath(); ctx.moveTo(bx, shoulderY); ctx.lineTo(fistX, fistY); ctx.stroke();
+                fistColor = '#ff0';
+            } else if (f.comboCount === 1) {
+                // 勾拳
+                fistX = bx + f.faceDir * 34; fistY = shoulderY + 14;
+                ctx.beginPath(); ctx.moveTo(bx, shoulderY); ctx.lineTo(fistX, fistY); ctx.stroke();
+                fistColor = '#fa0';
+            } else if (f.comboCount === 2) {
+                // 上勾拳
+                fistX = bx + f.faceDir * 20; fistY = shoulderY - 20;
+                ctx.beginPath(); ctx.moveTo(bx, shoulderY); ctx.lineTo(bx + f.faceDir * 12, shoulderY + 4); ctx.lineTo(fistX, fistY); ctx.stroke();
+                fistColor = '#f44';
+            } else {
+                // 重踢
+                fistX = bx + f.faceDir * 42; fistY = by - 8;
+                ctx.beginPath(); ctx.moveTo(bx, hipY); ctx.lineTo(fistX, fistY); ctx.stroke();
+                fistColor = '#f4f';
+            }
+            ctx.fillStyle = fistColor;
+            ctx.beginPath(); ctx.arc(fistX, fistY, f.comboCount === 3 ? 7 : 5, 0, Math.PI * 2); ctx.fill();
+            // 速度线
+            ctx.globalAlpha = 0.3;
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 1;
+            for (let j = 0; j < 3; j++) {
+                let lx = fistX + f.faceDir * (j * 6 + 4);
+                ctx.beginPath(); ctx.moveTo(lx, fistY - 3 + j * 3); ctx.lineTo(lx + f.faceDir * 10, fistY - 3 + j * 3); ctx.stroke();
+            }
+            ctx.globalAlpha = 1;
+        } else if (f.blocking) {
+            // 护盾
+            ctx.strokeStyle = '#4ff';
+            ctx.lineWidth = 3;
+            ctx.globalAlpha = 0.5 + Math.sin(Date.now()/100) * 0.2;
+            ctx.beginPath();
+            ctx.arc(bx + f.faceDir * 5, by - 38, 22, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(100,255,255,0.1)';
+            ctx.fill();
+            ctx.globalAlpha = 1;
+            // 双臂交叉
+            ctx.strokeStyle = bodyColor;
+            ctx.lineWidth = lw;
+            ctx.beginPath(); ctx.moveTo(bx - 10, shoulderY + 8); ctx.lineTo(bx + 10, shoulderY - 4); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(bx + 10, shoulderY + 8); ctx.lineTo(bx - 10, shoulderY - 4); ctx.stroke();
+        } else {
+            // 正常手臂
+            ctx.strokeStyle = bodyColor;
+            ctx.lineWidth = lw;
+            let armSwing = walk * 0.4;
+            ctx.beginPath(); ctx.moveTo(bx, shoulderY); ctx.lineTo(bx + f.faceDir * 14 + armSwing, shoulderY + 16); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(bx, shoulderY); ctx.lineTo(bx - f.faceDir * 10 - armSwing, shoulderY + 14); ctx.stroke();
+        }
+
+        // 尖刺冲刺特效 — 纯尖刺
+        if (f.updashActive) {
+            let sc = f === p1 ? '#4ff' : '#fa4';
+            // 大三角尖刺（长度×2）
+            ctx.globalAlpha = 0.9;
+            ctx.fillStyle = sc;
+            ctx.beginPath();
+            ctx.moveTo(bx, by - 380);
+            ctx.lineTo(bx - 22, by - 270);
+            ctx.lineTo(bx + 22, by - 270);
+            ctx.closePath();
+            ctx.fill();
+            // 白色内芯
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.moveTo(bx, by - 360);
+            ctx.lineTo(bx - 10, by - 280);
+            ctx.lineTo(bx + 10, by - 280);
+            ctx.closePath();
+            ctx.fill();
+            // 侧翼尖刺（长度×2）
+            ctx.globalAlpha = 0.5;
+            ctx.fillStyle = sc;
+            ctx.beginPath();
+            ctx.moveTo(bx - 16, by - 320);
+            ctx.lineTo(bx - 38, by - 260);
+            ctx.lineTo(bx - 8, by - 260);
+            ctx.closePath();
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(bx + 16, by - 320);
+            ctx.lineTo(bx + 38, by - 260);
+            ctx.lineTo(bx + 8, by - 260);
+            ctx.closePath();
+            ctx.fill();
+            // 上冲拖尾线条
+            ctx.globalAlpha = 0.25;
+            ctx.strokeStyle = sc;
+            ctx.lineWidth = 2;
+            for (let j = 1; j <= 6; j++) {
+                let ty = by - 10 + j * 18;
+                ctx.beginPath(); ctx.moveTo(bx - 3, ty); ctx.lineTo(bx + 3, ty + 12); ctx.stroke();
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        // 俯冲攻击特效
+        if (f.diving) {
+            let dc = f === p1 ? '#f44' : '#fa4';
+            ctx.globalAlpha = 0.6;
+            ctx.fillStyle = dc;
+            ctx.beginPath();
+            ctx.arc(bx, by - 10, 18 + Math.sin(Date.now()/20) * 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 0.3;
+            for (let j = 1; j <= 4; j++) {
+                let ty = by - 10 - j * 14;
+                let tx = bx - f.faceDir * j * 6;
+                ctx.beginPath();
+                ctx.arc(tx, ty, 10 - j, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        // 翅膀俯冲特效 — 展开双翼（×2大小）
+        if (f.wingDive) {
+            let wc = f === p1 ? '#4ff' : '#ff4';
+            let flap = Math.sin(Date.now() / 40) * 12;
+            ctx.globalAlpha = 0.85;
+            // 左翼
+            ctx.fillStyle = wc;
+            ctx.beginPath();
+            ctx.moveTo(bx - 5, by - 40);
+            ctx.lineTo(bx - 110 - flap, by - 70);
+            ctx.lineTo(bx - 90 - flap, by - 30);
+            ctx.lineTo(bx - 40, by - 15);
+            ctx.closePath();
+            ctx.fill();
+            // 右翼
+            ctx.beginPath();
+            ctx.moveTo(bx + 5, by - 40);
+            ctx.lineTo(bx + 110 + flap, by - 70);
+            ctx.lineTo(bx + 90 + flap, by - 30);
+            ctx.lineTo(bx + 40, by - 15);
+            ctx.closePath();
+            ctx.fill();
+            // 翼尖白色
+            ctx.fillStyle = '#fff';
+            ctx.globalAlpha = 0.6;
+            ctx.beginPath();
+            ctx.moveTo(bx - 60, by - 55);
+            ctx.lineTo(bx - 110 - flap, by - 70);
+            ctx.lineTo(bx - 90 - flap, by - 42);
+            ctx.closePath();
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(bx + 60, by - 55);
+            ctx.lineTo(bx + 110 + flap, by - 70);
+            ctx.lineTo(bx + 90 + flap, by - 42);
+            ctx.closePath();
+            ctx.fill();
+            // 下冲拖尾
+            ctx.globalAlpha = 0.3;
+            ctx.fillStyle = wc;
+            for (let j = 1; j <= 6; j++) {
+                let ty = by - 30 - j * 16;
+                ctx.beginPath();
+                ctx.arc(bx, ty, 16 - j * 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        ctx.restore();
+    }
+
+    function drawProjectiles() {
+        for (let p of projectiles) {
+            // 拖尾
+            for (let j = 0; j < p.trail.length; j++) {
+                let t = p.trail[j];
+                ctx.globalAlpha = (j / p.trail.length) * 0.35;
+                ctx.fillStyle = p.color;
+                ctx.beginPath(); ctx.arc(t.x, t.y, p.size * (j/p.trail.length), 0, Math.PI*2); ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+
+            if (p.type === 'meteor') {
+                // 流星碎片：发光拖尾圆
+                let alpha = Math.min(1, p.life / 8);
+                // 拖尾
+                ctx.globalAlpha = alpha * 0.3;
+                for (let ti = 0; ti < p.trail.length; ti++) {
+                    let t = p.trail[ti];
+                    let tr = p.size * (ti / p.trail.length) * 0.6;
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath(); ctx.arc(t.x, t.y, tr, 0, Math.PI * 2); ctx.fill();
+                }
+                // 外层光晕
+                ctx.globalAlpha = alpha * 0.4;
+                ctx.fillStyle = p.color;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.size * 2, 0, Math.PI * 2); ctx.fill();
+                // 主体
+                ctx.globalAlpha = alpha * 0.9;
+                ctx.fillStyle = '#fff';
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.size * 0.8, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = p.color;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+                ctx.globalAlpha = 1;
+                continue;
+            } else if (p.type === 'iceshard') {
+                // 冰块碎片：旋转的不规则多边形
+                let alpha = Math.min(1, p.life / 8);
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.ang);
+                ctx.globalAlpha = alpha * 0.8;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.moveTo(-p.size, -p.size * 0.4);
+                ctx.lineTo(-p.size * 0.3, -p.size);
+                ctx.lineTo(p.size * 0.6, -p.size * 0.6);
+                ctx.lineTo(p.size, p.size * 0.3);
+                ctx.lineTo(p.size * 0.2, p.size * 0.8);
+                ctx.lineTo(-p.size * 0.7, p.size * 0.5);
+                ctx.closePath();
+                ctx.fill();
+                ctx.globalAlpha = alpha * 0.6;
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.moveTo(-p.size * 0.5, -p.size * 0.2);
+                ctx.lineTo(0, -p.size * 0.6);
+                ctx.lineTo(p.size * 0.3, 0);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+                ctx.globalAlpha = 1;
+                continue;
+            } else if (p.type === 'glassshard') {
+                // 矩形碎玻璃：旋转的半透明矩形碎片+裂纹
+                let alpha = Math.min(1, p.life / 10);
+                let pw = p.w || 6, ph = p.h || 8;
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.ang);
+                // 玻璃本体
+                ctx.globalAlpha = alpha * 0.7;
+                ctx.fillStyle = p.color;
+                ctx.fillRect(-pw/2, -ph/2, pw, ph);
+                // 白色反光条
+                ctx.globalAlpha = alpha * 0.9;
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(-pw/2 + 1, -ph/2 + 1, pw * 0.3, ph - 2);
+                // 边框
+                ctx.globalAlpha = alpha * 0.5;
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 0.5;
+                ctx.strokeRect(-pw/2, -ph/2, pw, ph);
+                // 裂纹线
+                ctx.globalAlpha = alpha * 0.4;
+                ctx.strokeStyle = p.color;
+                ctx.lineWidth = 0.5;
+                ctx.beginPath();
+                ctx.moveTo(-pw/4, -ph/2);
+                ctx.lineTo(pw/4, ph/2);
+                ctx.stroke();
+                ctx.restore();
+                ctx.globalAlpha = 1;
+                continue;
+            } else if (p.type === 'ribbon') {
+                // 丝带：从startX到endX的波浪线
+                let alpha = Math.min(1, p.life / 6);
+                let ext = Math.min(1, (15 - p.life) / 5); // 延伸动画
+                let ex = p.startX + (p.endX - p.startX) * ext;
+                let ey = p.startY + (p.endY - p.startY) * ext;
+                ctx.globalAlpha = alpha * 0.8;
+                ctx.strokeStyle = p.color;
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(p.startX, p.startY);
+                let segs = 12;
+                for (let si = 1; si <= segs; si++) {
+                    let t = si / segs;
+                    let rx = p.startX + (ex - p.startX) * t;
+                    let ry = p.startY + (ey - p.startY) * t + Math.sin(t * Math.PI * 4 + frameCount * 0.3) * 8;
+                    ctx.lineTo(rx, ry);
+                }
+                ctx.stroke();
+                // 白色内芯
+                ctx.globalAlpha = alpha * 0.5;
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(p.startX, p.startY);
+                for (let si = 1; si <= segs; si++) {
+                    let t = si / segs;
+                    let rx = p.startX + (ex - p.startX) * t;
+                    let ry = p.startY + (ey - p.startY) * t + Math.sin(t * Math.PI * 4 + frameCount * 0.3) * 5;
+                    ctx.lineTo(rx, ry);
+                }
+                ctx.stroke();
+                ctx.globalAlpha = 1;
+                continue;
+            } else if (p.type === 'laser') {
+                // 激光束
+                let alpha = p.life / 12;
+                let beamW = 4 + alpha * 8;
+                // 外层光晕
+                ctx.globalAlpha = alpha * 0.2;
+                ctx.fillStyle = p.color;
+                ctx.fillRect(Math.min(p.x, p.x2), p.y - beamW * 2, Math.abs(p.x2 - p.x), beamW * 4);
+                // 主光束
+                ctx.globalAlpha = alpha * 0.7;
+                ctx.fillStyle = p.color;
+                ctx.fillRect(Math.min(p.x, p.x2), p.y - beamW * 0.5, Math.abs(p.x2 - p.x), beamW);
+                // 白色内芯
+                ctx.globalAlpha = alpha * 0.9;
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(Math.min(p.x, p.x2), p.y - beamW * 0.2, Math.abs(p.x2 - p.x), beamW * 0.4);
+                // 发射端闪光
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = '#fff';
+                ctx.beginPath(); ctx.arc(p.x, p.y, beamW * 1.5, 0, Math.PI * 2); ctx.fill();
+                ctx.globalAlpha = 1;
+                continue;
+            } else if (p.type === 'shockwave') {
+                // 圆形冲击波：扩散环（半径=p.size=120）
+                let progress = 1 - p.life / 15;
+                let curR = p.size * (0.3 + progress * 0.7);
+                let alpha = (1 - progress) * 0.9;
+                // 外层大光晕
+                ctx.globalAlpha = alpha * 0.12;
+                ctx.fillStyle = p.color;
+                ctx.beginPath(); ctx.arc(p.x, p.y, curR + 30, 0, Math.PI * 2); ctx.fill();
+                // 填充内圈
+                ctx.globalAlpha = alpha * 0.08;
+                ctx.fillStyle = '#fff';
+                ctx.beginPath(); ctx.arc(p.x, p.y, curR * 0.5, 0, Math.PI * 2); ctx.fill();
+                // 冲击波主环
+                ctx.globalAlpha = alpha * 0.8;
+                ctx.strokeStyle = p.color;
+                ctx.lineWidth = 10 * (1 - progress) + 3;
+                ctx.beginPath(); ctx.arc(p.x, p.y, curR, 0, Math.PI * 2); ctx.stroke();
+                // 白色内环
+                ctx.globalAlpha = alpha * 0.6;
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 5 * (1 - progress) + 1;
+                ctx.beginPath(); ctx.arc(p.x, p.y, curR * 0.65, 0, Math.PI * 2); ctx.stroke();
+                // 放射线条
+                ctx.globalAlpha = alpha * 0.4;
+                ctx.strokeStyle = p.color;
+                ctx.lineWidth = 2;
+                for (let ri = 0; ri < 8; ri++) {
+                    let ang = (ri / 8) * Math.PI * 2 + progress * 2;
+                    ctx.beginPath();
+                    ctx.moveTo(p.x + Math.cos(ang) * curR * 0.3, p.y + Math.sin(ang) * curR * 0.3);
+                    ctx.lineTo(p.x + Math.cos(ang) * curR, p.y + Math.sin(ang) * curR);
+                    ctx.stroke();
+                }
+                // 中心闪光
+                if (p.life > 10) {
+                    ctx.globalAlpha = alpha;
+                    ctx.fillStyle = '#fff';
+                    ctx.beginPath(); ctx.arc(p.x, p.y, 12 * (1 - progress * 0.5), 0, Math.PI * 2); ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+                ctx.lineWidth = 1;
+                continue;
+            } else if (p.type === 'wave') {
+                // 地波：扁平锯齿波浪
+                ctx.globalAlpha = 0.3;
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x - 18, p.y - 4, 36, 12);
+                ctx.globalAlpha = 0.8;
+                ctx.beginPath();
+                ctx.moveTo(p.x - 16, p.y + 6);
+                let wt = Date.now() / 40;
+                for (let wx = -16; wx <= 16; wx += 4) {
+                    ctx.lineTo(p.x + wx, p.y - 4 + Math.sin(wt + wx * 0.5) * 5);
+                }
+                ctx.lineTo(p.x + 16, p.y + 6);
+                ctx.closePath();
+                ctx.fillStyle = p.color;
+                ctx.fill();
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = '#fff';
+                ctx.beginPath(); ctx.arc(p.x + (p.vx > 0 ? 10 : -10), p.y, 4, 0, Math.PI * 2); ctx.fill();
+            } else if (p.type === 'arc') {
+                // 弧线弹：带尾焰的小球
+                ctx.globalAlpha = 0.25;
+                ctx.fillStyle = p.color;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.size * 2, 0, Math.PI*2); ctx.fill();
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = '#fff';
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.size * 0.8, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle = p.color;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.size * 0.5, 0, Math.PI*2); ctx.fill();
+            } else {
+                // 普通弹
+                ctx.globalAlpha = 0.2;
+                ctx.fillStyle = p.color;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.size * 2.5, 0, Math.PI*2); ctx.fill();
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = '#fff';
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle = p.color;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.size * 0.65, 0, Math.PI*2); ctx.fill();
+            }
+        }
+    }
+
+    function drawUltimates() {
+        for (let u of ultimates) {
+            if (u.type === 'flame') {
+                // 火焰团光环
+                let pulse = Math.sin(Date.now() / 60) * 8;
+                let flicker = Math.sin(Date.now() / 20) * 3;
+                // 外圈光晕
+                ctx.globalAlpha = 0.12;
+                ctx.fillStyle = u.color;
+                ctx.beginPath(); ctx.arc(u.x, u.y, u.radius + pulse + 25, 0, Math.PI * 2); ctx.fill();
+                // 火焰环
+                ctx.globalAlpha = 0.35;
+                let g = ctx.createRadialGradient(u.x, u.y, 5, u.x, u.y, u.radius + flicker);
+                g.addColorStop(0, '#fff');
+                g.addColorStop(0.3, u.color);
+                g.addColorStop(0.7, '#f80');
+                g.addColorStop(1, 'rgba(255,0,0,0)');
+                ctx.fillStyle = g;
+                ctx.beginPath(); ctx.arc(u.x, u.y, u.radius + flicker, 0, Math.PI * 2); ctx.fill();
+                // 内核
+                ctx.globalAlpha = 0.7;
+                ctx.fillStyle = '#fff';
+                ctx.beginPath(); ctx.arc(u.x, u.y, 12 + flicker, 0, Math.PI * 2); ctx.fill();
+                // 火舌
+                ctx.globalAlpha = 0.5;
+                for (let j = 0; j < 5; j++) {
+                    let a = Date.now() / 200 + j * 1.26;
+                    let r = u.radius * 0.7;
+                    let fx = u.x + Math.cos(a) * r;
+                    let fy = u.y + Math.sin(a) * r - 5;
+                    ctx.fillStyle = j % 2 === 0 ? u.color : '#fa0';
+                    ctx.beginPath(); ctx.arc(fx, fy, 6 + Math.sin(Date.now()/50 + j) * 3, 0, Math.PI * 2); ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+            } else if (u.type === 'slash') {
+                // 下斩刀光
+                let progress = 1 - u.timer / 35;
+                ctx.globalAlpha = 0.8;
+                ctx.strokeStyle = u.color;
+                ctx.lineWidth = 4;
+                // 斩击弧线
+                ctx.beginPath();
+                ctx.moveTo(u.x - u.dir * 40, u.y - 60);
+                ctx.quadraticCurveTo(u.x, u.y - 20, u.x + u.dir * 40, u.y + 40);
+                ctx.stroke();
+                // 白色内芯
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(u.x - u.dir * 35, u.y - 55);
+                ctx.quadraticCurveTo(u.x, u.y - 20, u.x + u.dir * 35, u.y + 35);
+                ctx.stroke();
+                // 冲击波纹
+                if (u.hit) {
+                    let hitR = Math.max(0, (35 - u.timer) * 6);
+                    ctx.globalAlpha = Math.max(0, 0.5 - progress * 0.5);
+                    ctx.strokeStyle = u.color;
+                    ctx.lineWidth = 3;
+                    ctx.beginPath(); ctx.arc(u.x, u.y + 10, hitR, 0, Math.PI * 2); ctx.stroke();
+                }
+                ctx.globalAlpha = 1;
+                ctx.lineWidth = 1;
+            }
+        }
+    }
+
+    function drawSummons() {
+        for (let s of summons) {
+            let sx = s.x, sy = s.y;
+            ctx.globalAlpha = s.timer < 60 ? 0.4 + (s.timer / 60) * 0.4 : 0.85;
+            let walk = Math.abs(s.vx) > 0.5 ? Math.sin(Date.now() / 80) * 5 : 0;
+            // 阴影
+            ctx.fillStyle = 'rgba(0,0,0,0.25)';
+            ctx.beginPath(); ctx.ellipse(sx, sy + 2, 10, 3, 0, 0, Math.PI * 2); ctx.fill();
+            // 腿
+            ctx.fillStyle = s.color;
+            ctx.fillRect(sx - 5, sy - 12, 5, 14);
+            ctx.fillRect(sx + walk * 0.3, sy - 12, 5, 14);
+            // 身体
+            ctx.fillRect(sx - 8, sy - 30, 16, 20);
+            // 头
+            ctx.beginPath(); ctx.arc(sx, sy - 37, 9, 0, Math.PI * 2); ctx.fill();
+            // 眼
+            ctx.fillStyle = '#000';
+            ctx.fillRect(sx + s.faceDir * 3 - 1, sy - 39, 2, 3);
+            // 攻击动画
+            if (s.attacking) {
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(sx + s.faceDir * 9, sy - 28, s.faceDir * 18, 5);
+                ctx.fillStyle = '#ff0';
+                ctx.beginPath(); ctx.arc(sx + s.faceDir * 27, sy - 26, 4, 0, Math.PI * 2); ctx.fill();
+            } else {
+                ctx.fillStyle = s.color;
+                ctx.fillRect(sx + s.faceDir * 8, sy - 28, s.faceDir * 8, 4);
+            }
+            // 光环
+            ctx.globalAlpha = 0.15;
+            ctx.fillStyle = s.color;
+            ctx.beginPath(); ctx.arc(sx, sy - 18, 18, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = 1;
+        }
+    }
+
+    function drawParticles() {
+        for (let i = particles.length - 1; i >= 0; i--) {
+            let p = particles[i];
+            p.x += p.vx; p.y += p.vy; p.vy += 0.15; p.life--;
+            ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(p.x - p.size/2, p.y - p.size/2, p.size, p.size);
+            if (p.life <= 0) particles.splice(i, 1);
+        }
+        ctx.globalAlpha = 1;
+    }
+
+    function drawDmgTexts() {
+        for (let i = dmgTexts.length - 1; i >= 0; i--) {
+            let d = dmgTexts[i];
+            d.y += d.vy; d.vy *= 0.95; d.life--;
+            ctx.globalAlpha = Math.max(0, d.life / 40);
+            ctx.fillStyle = d.color;
+            ctx.font = 'bold 18px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(d.text, d.x, d.y);
+            if (d.life <= 0) dmgTexts.splice(i, 1);
+        }
+        ctx.globalAlpha = 1;
+    }
+
+    function drawHUD() {
+        let bw = 480, by = 10;
+        // P1
+        drawBar(20, by, bw, 18, p1.hp, p1.maxHp, '#00d4ff', '#2a2a3a', 'left');
+        drawBar(20, by + 22, bw, 8, p1.energy, p1.maxEnergy, '#0af', '#1a1a2a', 'left');
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 10px Arial'; ctx.textAlign = 'center';
+        ctx.fillText(Math.ceil(Math.max(0, p1.hp)) + '/' + p1.maxHp, 20 + bw/2, by + 13);
+
+        if (p1.energy >= ULTI_COST) {
+            ctx.globalAlpha = 0.3 + Math.sin(Date.now()/150)*0.2;
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(20, by + 22, bw * (p1.energy / p1.maxEnergy), 8);
+            ctx.globalAlpha = 1;
+        }
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 8px Arial'; ctx.textAlign = 'center';
+        ctx.fillText(Math.floor(p1.energy) + '/' + p1.maxEnergy, 20 + bw/2, by + 29);
+
+        // P1 CD图标
+        let cdY = by + 48;
+        ctx.fillStyle = '#0ff'; ctx.font = 'bold 13px Arial'; ctx.textAlign = 'left';
+        ctx.fillText('P1', 20, cdY + 5);
+        drawCdIcon(60, cdY, 'J', p1.atkCd, ATK_CD, p1.atkCd <= 0, '#6f6');
+        drawCdIcon(92, cdY, 'L', p1.dashCd, DASH_CD, p1.dashCd <= 0, '#6f6');
+        drawCdIcon(124, cdY, 'U', p1.rangedCd, RANGED_CD, p1.rangedCd <= 0, '#6f6');
+        drawCdIcon(156, cdY, 'I', p1.ultiCd, ULTI_CD, p1.ultiCd <= 0 && p1.energy >= ULTI_COST, '#f6f');
+        drawCdIcon(188, cdY, 'O', p1.summonCd, SUMMON_CD, p1.summonCd <= 0, '#ff6');
+        drawCdIcon(220, cdY, '刺', p1.updashCd, UPDASH_CD, p1.updashCd <= 0, '#4ff');
+        drawCdIcon(252, cdY, '瞬', p1.teleportCd, TELEPORT_CD, p1.teleportCd <= 0, '#a4f');
+
+        // P2
+        let p2x = W - 20 - bw;
+        drawBar(p2x, by, bw, 18, p2.hp, p2.maxHp, '#ff6600', '#2a2a3a', 'right');
+        drawBar(p2x, by + 22, bw, 8, p2.energy, p2.maxEnergy, '#f80', '#1a1a2a', 'right');
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 10px Arial'; ctx.textAlign = 'center';
+        ctx.fillText(Math.ceil(Math.max(0, p2.hp)) + '/' + p2.maxHp, p2x + bw/2, by + 13);
+
+        if (p2.energy >= ULTI_COST) {
+            ctx.globalAlpha = 0.3 + Math.sin(Date.now()/150)*0.2;
+            ctx.fillStyle = '#fff';
+            let ew = bw * (p2.energy / p2.maxEnergy);
+            ctx.fillRect(p2x + bw - ew, by + 22, ew, 8);
+            ctx.globalAlpha = 1;
+        }
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 8px Arial'; ctx.textAlign = 'center';
+        ctx.fillText(Math.floor(p2.energy) + '/' + p2.maxEnergy, p2x + bw/2, by + 29);
+
+        // P2 CD图标
+        ctx.fillStyle = '#f90'; ctx.font = 'bold 13px Arial'; ctx.textAlign = 'right';
+        ctx.fillText('P2', W - 20, cdY + 5);
+        drawCdIcon(W - 60, cdY, '1', p2.atkCd, ATK_CD, p2.atkCd <= 0, '#6f6');
+        drawCdIcon(W - 92, cdY, '3', p2.dashCd, DASH_CD, p2.dashCd <= 0, '#6f6');
+        drawCdIcon(W - 124, cdY, '4', p2.rangedCd, RANGED_CD, p2.rangedCd <= 0, '#6f6');
+        drawCdIcon(W - 156, cdY, '5', p2.ultiCd, ULTI_CD, p2.ultiCd <= 0 && p2.energy >= ULTI_COST, '#f6f');
+        drawCdIcon(W - 188, cdY, '6', p2.summonCd, SUMMON_CD, p2.summonCd <= 0, '#ff6');
+        drawCdIcon(W - 220, cdY, '刺', p2.updashCd, UPDASH_CD, p2.updashCd <= 0, '#fa4');
+        drawCdIcon(W - 252, cdY, '瞬', p2.teleportCd, TELEPORT_CD, p2.teleportCd <= 0, '#a4f');
+
+        // VS
+        ctx.fillStyle = '#e94560'; ctx.font = 'bold 22px Arial'; ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('VS', W/2, by + 14);
+
+        // 计时器
+        let secs = Math.floor(roundTimer / 60);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 16px Arial';
+        ctx.fillText(secs + 's', W/2, by + 38);
+        ctx.textBaseline = 'alphabetic';
+    }
+
+    // === AI 系统 ===
+    function runAI(ai, player) {
+        if (gameOver) return;
+        // 清空AI按键
+        for (let k in aiKeys) aiKeys[k] = false;
+        for (let k in aiJustPressed) aiJustPressed[k] = false;
+
+        let dx = player.x - ai.x;
+        let dist = Math.abs(dx);
+        let facingPlayer = (dx > 0 && ai.faceDir > 0) || (dx < 0 && ai.faceDir < 0);
+        let inMelee = dist < 70;
+        let inMid = dist >= 70 && dist < 250;
+        let isFar = dist >= 250;
+
+        // AI 主动转向玩家（非自动，而是通过短暂按方向键）
+        if (!facingPlayer && !ai.attacking && !ai.dashing && Math.random() < 0.7) {
+            ai.faceDir = dx > 0 ? 1 : -1;
+        }
+
+        // 检测来袭弹幕
+        let incomingProj = false;
+        for (let p of projectiles) {
+            if (p.target === ai) {
+                let pdx = Math.abs(p.x - ai.x);
+                if (pdx < 150) { incomingProj = true; break; }
+            }
+        }
+
+        // AI思考节奏 (每几帧决策一次，模拟反应时间)
+        aiThinkTimer--;
+        if (aiThinkTimer > 0) return;
+        aiThinkTimer = 3 + Math.floor(Math.random() * 4); // 3-6帧反应（普通难度）
+
+        // 状态机切换
+        aiStateTimer--;
+        if (aiStateTimer <= 0) {
+            let r = Math.random();
+            if (inMelee) {
+                if (r < 0.20) aiState = 'combo';
+                else if (r < 0.38) aiState = 'attack';
+                else if (r < 0.46) aiState = 'upDash';
+                else if (r < 0.58) aiState = 'block';
+                else if (r < 0.70) aiState = 'dashBack';
+                else if (r < 0.82) aiState = 'airAttack';
+                else aiState = 'jump';
+            } else if (inMid) {
+                if (r < 0.14) aiState = 'dashIn';
+                else if (r < 0.26) aiState = 'ranged';
+                else if (r < 0.36) aiState = 'arcShot';
+                else if (r < 0.44) aiState = 'wave';
+                else if (r < 0.52) aiState = 'airAttack';
+                else if (r < 0.60) aiState = 'teleport';
+                else if (r < 0.80) aiState = 'approach';
+                else aiState = 'strafe';
+            } else {
+                if (r < 0.15) aiState = 'dashIn';
+                else if (r < 0.28) aiState = 'ranged';
+                else if (r < 0.38) aiState = 'arcShot';
+                else if (r < 0.50) aiState = 'teleport';
+                else if (r < 0.72) aiState = 'approach';
+                else aiState = 'summon';
+            }
+            aiStateTimer = 12 + Math.floor(Math.random() * 14); // 普通节奏
+        }
+
+        // 被打时有概率切防御或闪避
+        if (ai.hit && Math.random() < 0.45) {
+            aiState = Math.random() < 0.4 ? 'block' : 'dashBack';
+            aiStateTimer = 5;
+        }
+
+        // 来袭弹幕 - 优先闪避
+        if (incomingProj && Math.random() < 0.55) {
+            if (ai.dashCd <= 0) {
+                aiState = 'dashBack';
+            } else if (ai.grounded) {
+                aiState = 'jump';
+            } else {
+                aiState = 'block';
+            }
+            aiStateTimer = 5;
+        }
+
+        // 必杀时机：能量够 + 近/中距离
+        if (ai.energy >= ULTI_COST && ai.ultiCd <= 0 && !ai.ultiActive && dist < 280 && Math.random() < 0.3) {
+            if (dist < 150 && Math.random() < 0.5) {
+                aiState = 'ulti'; // 地面大招（近距离爆发+火焰团）
+            } else {
+                aiState = 'airUlti'; // 空中大招（跳起下斩）
+            }
+            aiStateTimer = 3;
+        }
+
+        // 召唤时机：远距离 + CD好了
+        if (ai.summonCd <= 0 && (isFar || inMid) && Math.random() < 0.25) {
+            aiState = 'summon';
+            aiStateTimer = 3;
+        }
+
+        // 执行行为
+        let moveDir = dx > 0 ? 'arrowright' : 'arrowleft';
+        let awayDir = dx > 0 ? 'arrowleft' : 'arrowright';
+
+        switch (aiState) {
+            case 'approach':
+                aiKeys[moveDir] = true;
+                // 靠近时偶尔跳跃
+                if (Math.random() < 0.08 && ai.grounded) aiJustPressed['2'] = true;
+                break;
+
+            case 'attack':
+                if (dist > 55) aiKeys[moveDir] = true;
+                if (inMelee && ai.atkCd <= 0) aiJustPressed['1'] = true;
+                break;
+
+            case 'combo':
+                if (dist > 50) aiKeys[moveDir] = true;
+                if (dist < 80 && ai.atkCd <= 0) {
+                    aiJustPressed['1'] = true;
+                    aiStateTimer = 4; // 疯狂连击
+                }
+                break;
+
+            case 'block':
+                aiKeys['arrowdown'] = true;
+                // 防御时微调距离
+                if (dist > 100 && Math.random() < 0.3) aiKeys[moveDir] = true;
+                break;
+
+            case 'dashIn':
+                if (ai.dashCd <= 0) {
+                    ai.faceDir = dx > 0 ? 1 : -1;
+                    aiJustPressed['3'] = true;
+                    aiState = 'attack';
+                    aiStateTimer = 12;
+                } else {
+                    aiKeys[moveDir] = true;
+                }
+                break;
+
+            case 'dashBack':
+                if (ai.dashCd <= 0) {
+                    ai.faceDir = dx > 0 ? -1 : 1; // 面向远离方向冲刺
+                    aiJustPressed['3'] = true;
+                    aiState = 'idle';
+                    aiStateTimer = 15;
+                } else {
+                    aiKeys[awayDir] = true;
+                }
+                break;
+
+            case 'ranged':
+                if (ai.rangedCd <= 0 && facingPlayer) {
+                    aiJustPressed['4'] = true;
+                    aiState = 'strafe';
+                    aiStateTimer = 15;
+                } else {
+                    // 调整面向
+                    if (!facingPlayer) aiKeys[moveDir] = true;
+                }
+                break;
+
+            case 'ulti':
+                if (ai.energy >= ULTI_COST && ai.ultiCd <= 0) {
+                    aiJustPressed['5'] = true;
+                    aiState = 'idle';
+                    aiStateTimer = 25;
+                }
+                break;
+
+            case 'airUlti':
+                if (ai.grounded && ai.jumpCount < 2) {
+                    aiJustPressed['2'] = true;
+                    aiKeys[moveDir] = true;
+                    aiState = 'airUlti2';
+                    aiStateTimer = 6;
+                } else if (!ai.grounded) {
+                    aiState = 'airUlti2';
+                    aiStateTimer = 3;
+                }
+                break;
+
+            case 'airUlti2':
+                if (!ai.grounded && ai.energy >= ULTI_COST && ai.ultiCd <= 0) {
+                    aiJustPressed['5'] = true;
+                    aiState = 'idle';
+                    aiStateTimer = 30;
+                }
+                break;
+
+            case 'summon':
+                if (ai.summonCd <= 0) {
+                    aiJustPressed['6'] = true;
+                    aiState = 'approach';
+                    aiStateTimer = 20;
+                }
+                break;
+
+            case 'upDash':
+                if (ai.updashCd <= 0) {
+                    aiKeys['arrowup'] = true;
+                    aiJustPressed['1'] = true;
+                }
+                aiState = 'idle';
+                aiStateTimer = 15;
+                break;
+
+            case 'teleport': // 丝带拉人
+                if (ai.teleportCd <= 0 && dist > 60 && dist < 250 && facingPlayer) {
+                    aiKeys['arrowdown'] = true;
+                    aiJustPressed['1'] = true;
+                    aiState = 'attack';
+                    aiStateTimer = 8;
+                } else {
+                    aiState = 'approach';
+                    aiStateTimer = 10;
+                }
+                break;
+
+            case 'arcShot':
+                if (ai.shockCd <= 0 && facingPlayer) {
+                    aiKeys['arrowup'] = true;
+                    aiJustPressed['4'] = true;
+                    aiState = 'strafe';
+                    aiStateTimer = 18;
+                } else {
+                    aiState = 'approach';
+                    aiStateTimer = 10;
+                }
+                break;
+
+            case 'wave':
+                if (ai.laserCd <= 0 && ai.grounded && facingPlayer) {
+                    aiKeys['arrowdown'] = true;
+                    aiJustPressed['4'] = true;
+                    aiState = 'strafe';
+                    aiStateTimer = 18;
+                } else {
+                    aiState = 'approach';
+                    aiStateTimer = 10;
+                }
+                break;
+
+            case 'airAttack':
+                if (ai.jumpCount < 2) {
+                    aiJustPressed['2'] = true;
+                    aiKeys[moveDir] = true;
+                    aiState = 'airAttack2';
+                    aiStateTimer = 8;
+                }
+                break;
+
+            case 'airAttack2':
+                if (!ai.grounded) {
+                    if (dist < 150) {
+                        aiJustPressed['1'] = true;
+                    } else {
+                        aiJustPressed['4'] = true;
+                    }
+                }
+                aiState = 'idle';
+                aiStateTimer = 15;
+                break;
+
+            case 'jump':
+                if (ai.jumpCount < 2) aiJustPressed['2'] = true;
+                if (Math.random() < 0.5) aiKeys[moveDir] = true;
+                // 二段跳
+                if (!ai.grounded && ai.jumpCount < 2 && Math.random() < 0.4) {
+                    aiState = 'jump';
+                    aiStateTimer = 6;
+                } else {
+                    aiState = 'attack';
+                    aiStateTimer = 10;
+                }
+                break;
+
+            case 'strafe':
+                // 左右游走保持距离
+                if (dist < 100) aiKeys[awayDir] = true;
+                else if (dist > 300) aiKeys[moveDir] = true;
+                else aiKeys[Math.random() < 0.5 ? 'arrowleft' : 'arrowright'] = true;
+                break;
+
+            case 'idle':
+            default:
+                // 微调距离
+                if (dist > 200) aiKeys[moveDir] = true;
+                break;
+        }
+
+        // 平台意识：在平台上且对手在地面，偶尔跳下追击
+        if (ai.y < GROUND && ai.grounded && player.y >= GROUND - 5 && Math.random() < 0.12) {
+            aiKeys['arrowdown'] = true;
+            aiJustPressed['2'] = true;
+        }
+
+        // 边界意识：快到边了就往回走
+        if (ai.x < 60) { aiKeys['arrowright'] = true; aiKeys['arrowleft'] = false; }
+        if (ai.x > W - 60) { aiKeys['arrowleft'] = true; aiKeys['arrowright'] = false; }
+    }
+
+    function handleAI(f, opp) {
+        if (gameOver) return;
+        if (f.hitStun > 0 || f.diving || f.updashActive || f.wingDive) return;
+
+        f.vx = 0;
+        if (aiKeys['arrowleft']) { f.vx = -WALK_SPEED; f.faceDir = -1; }
+        if (aiKeys['arrowright']) { f.vx = WALK_SPEED; f.faceDir = 1; }
+
+        // 前后摇锁定：AI也只能移动/跳跃
+        if (f.actionLock > 0) {
+            if (aiJustPressed['2'] && f.jumpCount < 2) {
+                f.vy = JUMP_FORCE; f.grounded = false; f.jumpCount++;
+                if (f.jumpCount === 2) spawnP(f.x, f.y, '#fff', 8, 5);
+            }
+            f.blocking = !!aiKeys['arrowdown'] && !f.attacking;
+            return;
+        }
+
+        if (aiKeys['arrowdown'] && aiJustPressed['2'] && f.grounded && f.y < GROUND) {
+            f.dropThrough = 12;
+            f.grounded = false;
+            f.vy = 2;
+        } else if (aiJustPressed['2'] && f.jumpCount < 2) {
+            f.vy = JUMP_FORCE; f.grounded = false; f.jumpCount++;
+            if (f.jumpCount === 2) spawnP(f.x, f.y, '#fff', 8, 5);
+        }
+        f.blocking = !!aiKeys['arrowdown'] && !f.attacking;
+
+        // 尖刺冲刺 ↑+1 (竖直向上)
+        if (aiKeys['arrowup'] && aiJustPressed['1'] && f.updashCd <= 0 && !f.ultiActive) {
+            f.updashCd = UPDASH_CD;
+            f.updashActive = true;
+            f.updashTimer = 40;
+            f.updashHit = false;
+            f.vy = -20;
+            f.vx = 0;
+            f.grounded = false;
+            f.invincible = 10;
+            spawnP(f.x, f.y - 10, '#fa4', 18, 10);
+            spawnP(f.x, f.y, '#fff', 12, 6);
+            screenShake = 4; shakeTimer = 6;
+        }
+        // 丝带拉人 ↓+1
+        else if (aiKeys['arrowdown'] && aiJustPressed['1'] && f.teleportCd <= 0 && !f.ultiActive) {
+            f.teleportCd = TELEPORT_CD;
+            f.blocking = false;
+            f.actionLock = 20;
+            let rc = '#fa4';
+            let rdx = opp.x - f.x;
+            let rdy = (opp.y - 35) - (f.y - 35);
+            let rdist = Math.sqrt(rdx * rdx + rdy * rdy);
+            projectiles.push({
+                x: f.x + f.faceDir * 20, y: f.y - 35,
+                vx: 0, vy: 0,
+                owner: f, target: opp, color: rc,
+                life: 15, size: 4, trail: [], type: 'ribbon',
+                dmg: 0, startX: f.x + f.faceDir * 20, startY: f.y - 35,
+                endX: f.x + f.faceDir * 250, endY: f.y - 35,
+                hit: false,
+            });
+            if (rdist < 250 && ((f.faceDir > 0 && rdx > 0) || (f.faceDir < 0 && rdx < 0))
+                && Math.abs(rdy) < 60 && opp.invincible <= 0) {
+                opp.x = f.x + f.faceDir * 50;
+                opp.y = f.y;
+                opp.vx = 0; opp.vy = 0;
+                opp.hitStun = 15;
+                dealDamage(f, opp, 5, 0, 0);
+                spawnP(opp.x, opp.y - 35, '#fff', 12, 6);
+                screenShake = 4; shakeTimer = 6;
+            }
+            spawnP(f.x + f.faceDir * 20, f.y - 35, rc, 10, 5);
+        }
+        // 俯冲攻击 空中1 (45度斜冲刺)
+        else if (aiJustPressed['1'] && !f.grounded && !f.diving && !f.ultiActive) {
+            f.diving = true;
+            f.vy = 8;
+            f.vx = f.faceDir * 8;
+            f.invincible = 6;
+            spawnP(f.x, f.y - 20, '#fa4', 12, 6);
+        }
+        // 普攻 1 (4段连击) — 仅地面
+        else if (aiJustPressed['1'] && f.grounded && f.atkCd <= 0 && !f.ultiActive && !f.blocking) {
+            f.attacking = true; f.atkTimer = 21; f.atkCd = ATK_CD;
+            f.actionLock = 24;
+            if (f.comboTimer > 0) { f.comboCount = (f.comboCount + 1) % 4; } else { f.comboCount = 0; }
+            f.comboTimer = 53;
+        }
+        if (aiJustPressed['3'] && f.dashCd <= 0) {
+            f.dashCd = DASH_CD;
+            let oldX = f.x;
+            f.x += f.faceDir * 120;
+            f.x = Math.max(30, Math.min(W - 30, f.x));
+            f.invincible = 10;
+            f.actionLock = 6;
+            let dc = '#f60';
+            for (let gi = 0; gi < 5; gi++) {
+                let gx = oldX + (f.x - oldX) * (gi / 5);
+                spawnP(gx, f.y - 30, dc, 2, 5);
+                spawnP(gx, f.y - 20, dc, 2, 4);
+            }
+            spawnP(oldX, f.y - 30, '#fff', 12, 6);
+            spawnP(f.x, f.y - 30, '#fff', 10, 5);
+        }
+        // 冲击波 ↑+4
+        if (aiKeys['arrowup'] && aiJustPressed['4'] && f.shockCd <= 0 && !f.ultiActive) {
+            f.shockCd = SHOCK_CD;
+            f.blocking = false;
+            f.actionLock = 21;
+            let pc = '#fa0';
+            let swX = f.x, swY = f.y - 30;
+            let swRadius = 240;
+            let odx = opp.x - swX, ody = (opp.y - 35) - swY;
+            let odist = Math.sqrt(odx * odx + ody * ody);
+            if (odist < swRadius && opp.invincible <= 0) {
+                let pushDir = odist > 0 ? odx / odist : f.faceDir;
+                let pushY = odist > 0 ? ody / odist : -0.5;
+                dealDamage(f, opp, RANGED_DMG * 0.7, pushDir * 14, pushY * 8 - 6);
+                spawnP(opp.x, opp.y - 35, '#fff', 15, 8);
+            }
+            screenShake = 6; shakeTimer = 10;
+            projectiles.push({
+                x: swX, y: swY, vx: 0, vy: 0,
+                owner: f, target: opp, color: pc,
+                life: 15, size: swRadius, trail: [], type: 'shockwave',
+                dmg: 0,
+            });
+            spawnP(swX, swY, pc, 25, 12);
+            spawnP(swX, swY, '#fff', 15, 8);
+        }
+        // 激光 ↓+4
+        else if (aiKeys['arrowdown'] && aiJustPressed['4'] && f.grounded && f.laserCd <= 0 && !f.ultiActive) {
+            f.laserCd = LASER_CD;
+            f.blocking = false;
+            f.actionLock = 19;
+            let pc = '#ff4';
+            let laserY = f.y - 35;
+            let laserX1 = f.x + f.faceDir * 15;
+            let laserX2 = f.faceDir > 0 ? W + 20 : -20;
+            let oppCX = opp.x, oppCY = opp.y - 35;
+            if (Math.abs(oppCY - laserY) < 45 &&
+                ((f.faceDir > 0 && oppCX > f.x) || (f.faceDir < 0 && oppCX < f.x)) &&
+                opp.invincible <= 0) {
+                dealDamage(f, opp, RANGED_DMG * 1.3, f.faceDir * 6, -3);
+                spawnP(opp.x, opp.y - 35, '#fff', 15, 8);
+                screenShake = 5; shakeTimer = 8;
+            }
+            projectiles.push({
+                x: laserX1, y: laserY,
+                vx: 0, vy: 0,
+                owner: f, target: opp, color: pc,
+                life: 12, size: 6, trail: [], type: 'laser',
+                dmg: 0, x2: laserX2, faceDir: f.faceDir,
+            });
+            spawnP(f.x + f.faceDir * 30, laserY, pc, 18, 8);
+            spawnP(f.x + f.faceDir * 30, laserY, '#fff', 10, 5);
+        }
+        // 翅膀俯冲 空中4 (竖直向下)
+        else if (aiJustPressed['4'] && !f.grounded && f.wingDiveCd <= 0 && !f.ultiActive && !f.wingDive) {
+            f.wingDiveCd = WINGDIVE_CD;
+            f.wingDive = true;
+            f.wingDiveTimer = 60;
+            f.vy = 9;
+            f.vx = 0;
+            f.invincible = 8;
+            spawnP(f.x, f.y - 30, '#ff4', 20, 10);
+            spawnP(f.x, f.y - 30, '#fff', 12, 6);
+        }
+        // 远攻 4 — 仅地面（三连弹）
+        else if (aiJustPressed['4'] && f.grounded && f.rangedCd <= 0 && !f.ultiActive) {
+            f.rangedCd = RANGED_CD;
+            let offsets = [-20, 0, 20];
+            for (let oi = 0; oi < 3; oi++) {
+                projectiles.push({
+                    x: f.x + f.faceDir * 25, y: f.y - 40 + offsets[oi],
+                    vx: f.faceDir * RANGED_SPD, vy: 0,
+                    owner: f, target: opp, color: '#fa0',
+                    life: 90, size: 6, trail: [], type: 'normal',
+                    dmg: Math.floor(RANGED_DMG / 2),
+                });
+            }
+            spawnP(f.x + f.faceDir * 25, f.y - 40, '#fa0', 12, 6);
+        }
+        if (aiJustPressed['5'] && f.ultiCd <= 0 && f.energy >= ULTI_COST && !f.ultiActive) {
+            f.energy -= ULTI_COST; f.ultiCd = ULTI_CD; f.ultiActive = true;
+            let uc = '#f60';
+            slowMo = 0.12; slowTimer = 45;
+            if (f.grounded) {
+                f.ultiTimer = 20;
+                let dx2 = Math.abs(f.x - opp.x);
+                let dy2 = Math.abs((f.y - 35) - (opp.y - 35));
+                if (dx2 < 100 && dy2 < 80 && opp.invincible <= 0) {
+                    dealDamage(f, opp, ULTI_DMG, f.faceDir * 10, -8);
+                }
+                spawnP(f.x, f.y - 35, '#fff', 40, 16);
+                spawnP(f.x, f.y - 35, uc, 30, 12);
+                screenShake = 12; shakeTimer = 20;
+                ultimates.push({
+                    type: 'flame', x: f.x, y: f.y - 30,
+                    owner: f, target: opp, color: uc,
+                    timer: 480, hitInterval: 0, radius: 45,
+                });
+            } else {
+                f.ultiTimer = 40;
+                spawnP(f.x, f.y - 30, uc, 20, 10);
+                f.x = opp.x + (Math.random() < 0.5 ? -50 : 50);
+                f.y = opp.y - 100;
+                f.vy = 13;
+                f.vx = opp.x > f.x ? 3 : -3;
+                f.faceDir = opp.x > f.x ? 1 : -1;
+                f.invincible = 20;
+                spawnP(f.x, f.y - 20, '#fff', 20, 10);
+                screenShake = 10; shakeTimer = 20;
+                ultimates.push({
+                    type: 'slash', x: f.x, y: f.y,
+                    owner: f, target: opp, color: uc,
+                    timer: 35, hit: false, dir: f.faceDir,
+                });
+            }
+        }
+        // 召唤 — 小型AI人机
+        if (aiJustPressed['6'] && f.summonCd <= 0) {
+            f.summonCd = SUMMON_CD;
+            summons.push({
+                x: f.x + f.faceDir * 40, y: f.y,
+                vx: 0, vy: 0,
+                owner: f, target: opp, color: '#fc4',
+                timer: 300, faceDir: f.faceDir,
+                grounded: true,
+                atkCd: 0, attacking: false, atkTimer: 0,
+            });
+            spawnP(f.x + f.faceDir * 40, f.y - 20, '#fc4', 15, 8);
+            spawnP(f.x + f.faceDir * 40, f.y - 20, '#fff', 10, 5);
+        }
+    }
+
+    // === 主循环 ===
+    let slowAccum = 0;
+    function loop() {
+        // 慢动作计时
+        if (slowTimer > 0) { slowTimer--; if (slowTimer <= 0) slowMo = 1; }
+
+        frameCount++;
+
+        // 慢动作累加器：slowMo=1正常，slowMo=0.1则每10帧才更新一次逻辑
+        slowAccum += slowMo;
+        let doUpdate = slowAccum >= 1;
+        if (doUpdate) slowAccum -= 1;
+
+        if (doUpdate) {
+            if (!gameOver) roundTimer++;
+
+            // 慢动作期间禁止所有操作（展示大招特效）
+            let inSlowMo = slowMo < 1;
+            if (!inSlowMo) {
+                handleInput(p1, p2, 'a', 'd', 'w', 's', 'j', 'k', 'l', 'u', 'i', 'o');
+                if (aiMode) {
+                    runAI(p2, p1);
+                    handleAI(p2, p1);
+                } else {
+                    handleInput(p2, p1, 'arrowleft', 'arrowright', 'arrowup', 'arrowdown', '1', '2', '3', '4', '5', '6');
+                }
+            } else {
+                // 慢动作中：冻结角色速度（保留重力和弹幕）
+                if (!p1.diving && !p1.updashActive && !p1.ultiActive) p1.vx = 0;
+                if (!p2.diving && !p2.updashActive && !p2.ultiActive) p2.vx = 0;
+            }
+            for (let k in justPressed) justPressed[k] = false;
+
+            updateFighter(p1, p2);
+            updateFighter(p2, p1);
+            updateProjectiles();
+            updateUltimates();
+            updateSummons();
+        }
+
+        // 渲染
+        ctx.save();
+        if (shakeTimer > 0) {
+            shakeTimer--;
+            ctx.translate((Math.random()-0.5)*screenShake*2, (Math.random()-0.5)*screenShake*2);
+            screenShake *= 0.88;
+        }
+
+        drawBg();
+        drawParticles();
+        drawUltimates();
+        drawProjectiles();
+        drawSummons();
+        drawFighter(p1);
+        drawFighter(p2);
+        drawDmgTexts();
+        drawHUD();
+
+        ctx.restore();
+
+        if (gameOver) {
+            // 暗幕
+            ctx.fillStyle = 'rgba(0,0,0,0.4)';
+            ctx.fillRect(0, 0, W, H);
+            resultEl.textContent = winner;
+            resultEl.style.display = 'block';
+            restartBtn.style.display = 'inline-block';
+        }
+
+        requestAnimationFrame(loop);
+    }
+    loop();
+    </script>
+</body>
+</html>
